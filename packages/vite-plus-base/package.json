@@ -39,7 +39,8 @@
     "check": "vp check",
     "prepublishOnly": "vp run build && vp run lint:package",
     "lint:package": "node --experimental-strip-types scripts/lint-package.mts",
-    "sync-skills": "node --experimental-strip-types scripts/sync-matt-pocock-skills.mts"
+    "sync-skills": "node --experimental-strip-types scripts/sync-matt-pocock-skills.mts",
+    "sync-archify": "node --experimental-strip-types scripts/sync-archify-skills.mts"
   },
   "dependencies": {
     "bingo": "catalog:",

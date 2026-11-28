@@ -12,6 +12,7 @@ export { libraryDefaults, sharedDefaults, workspaceDefaults } from "./presets.ts
 export {
   bingoConfigSchema,
   blockAgentSkillsConfigSchema,
+  blockArchifyConfigSchema,
   blockPackageJsonConfigSchema,
   glossaryMapEntrySchema,
   glossaryMapSchema,
@@ -19,6 +20,7 @@ export {
 export type {
   BingoConfig,
   BlockAgentSkillsConfig,
+  BlockArchifyConfig,
   BlockPackageJsonConfig,
   GlossaryMapEntry,
   WorkspaceConfig,

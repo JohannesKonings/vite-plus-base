@@ -1,6 +1,7 @@
 import {
   bingoConfigSchema,
   blockAgentSkillsConfigSchema,
+  blockArchifyConfigSchema,
   blockGitHubActionsCIConfigSchema,
   blockPackageJsonConfigSchema,
   type BingoConfig,
@@ -71,6 +72,14 @@ function parseBlockGitHubActionsCI(literal: string | undefined) {
   });
 }
 
+function parseBlockArchify(literal: string | undefined) {
+  if (!literal) {
+    return undefined;
+  }
+
+  return blockArchifyConfigSchema.parse({});
+}
+
 function parseBlockAgentSkills(literal: string | undefined) {
   if (!literal) {
     return undefined;
@@ -113,11 +122,13 @@ export function intakeWorkspaceBingo(files: Record<string, unknown>): BingoConfi
   });
 
   const blockAgentSkillsLiteral = extractPropertyObject(bingoLiteral, "blockAgentSkills");
+  const blockArchifyLiteral = extractPropertyObject(bingoLiteral, "blockArchify");
   const blockGitHubActionsCILiteral = extractPropertyObject(bingoLiteral, "blockGitHubActionsCI");
 
   return bingoConfigSchema.parse({
     blockPackageJson,
     blockAgentSkills: parseBlockAgentSkills(blockAgentSkillsLiteral),
+    blockArchify: parseBlockArchify(blockArchifyLiteral),
     blockGitHubActionsCI: parseBlockGitHubActionsCI(blockGitHubActionsCILiteral),
   });
 }

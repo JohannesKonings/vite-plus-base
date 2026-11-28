@@ -133,6 +133,14 @@ describe("vite-plus-base-template", () => {
     ).toContain("setup-matt-pocock-skills");
     expect(
       readNestedFile(creation.files as Record<string, unknown>, [
+        ".agents",
+        "skills",
+        "archify",
+        "SKILL.md",
+      ]),
+    ).toBeUndefined();
+    expect(
+      readNestedFile(creation.files as Record<string, unknown>, [
         "docs",
         "agents",
         "issue-tracker.md",
