@@ -48,6 +48,49 @@ GitHub engineering setup is applied automatically (no interactive prompts):
 - `docs/agents/triage-labels.md` — canonical triage labels
 - `docs/agents/domain.md` — domain doc consumer rules
 
+### Archify (opt-in)
+
+[`blockArchify`](template/src/blocks/blockArchify/blockArchify.ts) is a normal preset block. It reads `bingo.blockArchify` itself, the same way the other blocks read their own `bingo` keys. With that object present, generate time downloads the [Archify v3.3.2 release](https://github.com/tt-a1i/archify/releases/tag/v3.3.2), checks `ARCHIFY_SOURCE.releaseSha256`, and writes the manifest paths under `.agents/skills/archify/` and `.agents/skills/archify-pr/`. The release zip has the `archify` skill only; `archify-pr` is fetched from the pinned commit and checked with the hashes next to that constant. The verified zip is cached under `$XDG_CACHE_HOME/vite-plus-base/archify` (or `~/.cache/vite-plus-base/archify`). The package does not contain the skill bytes. Commit the generated skills in the consumer.
+
+```ts
+export default defineWorkspaceConfig({
+  bingo: {
+    blockPackageJson: { name: "my-monorepo" },
+    blockArchify: {},
+  },
+});
+```
+
+```bash
+vp run bingo
+```
+
+There is no official npm package yet. When one exists, delete this block and link the skills with [pnpm Agent Skills](https://pnpm.io/agent-skills): add that package as a direct devDependency, then record approval and the link directory in `pnpm-workspace.yaml`:
+
+```yaml
+permissions:
+  archify:
+    skills: [archify, archify-pr]
+skills:
+  dirs:
+    - .agents/skills
+```
+
+That link needs pnpm >= 12.18, where approval stores `permissions.<package>.skills` and `skills.dirs`. The template still writes `devEngines.packageManager` `12.9.1` for new repositories. This change does not bump that pin. Consumers have to be on pnpm >= 12.18 before the devDependency link will install the skills.
+
+The snapshot is third-party code, including generated runtimes. Ignore it from format and lint:
+
+```ts
+const archifySkillIgnores = [".agents/skills/archify/**", ".agents/skills/archify-pr/**"];
+
+export default defineWorkspaceConfig({
+  fmt: { ignorePatterns: archifySkillIgnores },
+  lint: { ignorePatterns: archifySkillIgnores },
+});
+```
+
+The pin lives in `ARCHIFY_SOURCE` (`template/src/blocks/blockArchify/archifySource.ts`): repository, tag, commit SHA, release URL, and release sha256. Each skill directory keeps Archify's Apache-2.0 `LICENSE` (and the notices the renderer reads at runtime).
+
 ### Glossary map
 
 For monorepos, add a `glossaryMap` under `bingo.blockAgentSkills` in the root `vite.config.ts`. The template generates `GLOSSARY-MAP.md` from it on first setup; transition mode preserves an existing `GLOSSARY-MAP.md`, `docs/agents/*`, and custom `AGENTS.md` subsections.
@@ -74,7 +117,7 @@ To refresh the vendored Matt Pocock skills snapshot after upstream changes:
 vp run @jaykingson/vite-plus-base#sync-skills
 ```
 
-This clones [mattpocock/skills](https://github.com/mattpocock/skills) at the pinned ref in `skills-lock.json` and updates `template/src/blocks/blockAgentSkills/vendored/`.
+This clones [mattpocock/skills](https://github.com/mattpocock/skills) at the pinned ref in `skills-lock.json` and updates `template/src/blocks/blockAgentSkills/vendored/`. Archify is not part of that snapshot. Bump `ARCHIFY_SOURCE` when the release pin changes.
 
 ## Usage
 

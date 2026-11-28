@@ -117,6 +117,28 @@ export default defineWorkspaceConfig({
     });
   });
 
+  it("parses bingo.blockArchify as an opt-in", () => {
+    expect(
+      intakeWorkspaceBingo({
+        "vite.config.ts": `import { defineWorkspaceConfig } from "@jaykingson/vite-plus-base";
+
+export default defineWorkspaceConfig({
+  bingo: {
+    blockPackageJson: {
+      name: "my-monorepo",
+    },
+    blockArchify: {},
+  },
+});`,
+      }),
+    ).toEqual({
+      blockPackageJson: {
+        name: "my-monorepo",
+      },
+      blockArchify: {},
+    });
+  });
+
   it("throws for invalid bingo config in vite.config.ts", () => {
     expect(() =>
       intakeWorkspaceBingo({
