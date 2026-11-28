@@ -5,9 +5,7 @@ import { createRequire } from "node:module";
 
 import { createSystemContext, prepareOptions, runTemplate, type Template } from "bingo";
 
-import { ADD_ARCHIFY_OPTION } from "../src/blocks/blockArchify/blockArchify.ts";
 import { intakeForTransition } from "../src/blocks/intake/intakeForTransition.ts";
-import { intakeWorkspaceBingo } from "../src/blocks/intake/intakeWorkspaceBingo.ts";
 import template from "../src/template.ts";
 
 const directory = ".";
@@ -26,16 +24,12 @@ console.log(
 try {
   const files = await intakeForTransition(directory);
   const system = createSystemContext({ directory, offline: true });
-  const archifySelected = Boolean(intakeWorkspaceBingo(files)?.blockArchify);
   const options = await prepareOptions(typedTemplate, {
     ...system,
     directory,
     files,
     offline: true,
-    existing: {
-      directory,
-      ...(archifySelected ? { [ADD_ARCHIFY_OPTION]: true } : {}),
-    } as { directory: string },
+    existing: { directory },
   });
 
   const creation = await runTemplate(typedTemplate, {

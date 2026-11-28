@@ -1,10 +1,6 @@
 import { defineWorkspaceConfig } from "./packages/vite-plus-base/src/index.ts";
 
-const archifySkillIgnores = [
-  ".agents/skills/archify/**",
-  ".agents/skills/archify-pr/**",
-  "packages/vite-plus-base/template/src/blocks/blockArchify/vendored/**",
-];
+const archifySkillIgnores = [".agents/skills/archify/**", ".agents/skills/archify-pr/**"];
 
 export default defineWorkspaceConfig({
   bingo: {

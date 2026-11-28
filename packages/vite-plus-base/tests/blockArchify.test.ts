@@ -3,10 +3,7 @@ import { readFileSync } from "node:fs";
 import { produceTemplate, type Template } from "bingo";
 import { describe, expect, it } from "vite-plus/test";
 
-import {
-  ADD_ARCHIFY_OPTION,
-  blockArchify,
-} from "../template/src/blocks/blockArchify/blockArchify.ts";
+import { blockArchify } from "../template/src/blocks/blockArchify/blockArchify.ts";
 import { ARCHIFY_SOURCE } from "../template/src/blocks/blockArchify/archifySource.ts";
 import template from "../template/src/template.ts";
 
@@ -28,21 +25,31 @@ function readNestedFile(files: Record<string, unknown> | undefined, pathSegments
 
 const manifest = JSON.parse(
   readFileSync(
-    new URL("../template/src/blocks/blockArchify/vendored/manifest.json", import.meta.url),
+    new URL("../template/src/blocks/blockArchify/manifest.json", import.meta.url),
     "utf8",
   ),
 ) as string[];
 
+const viteConfig = `import { defineWorkspaceConfig } from "@jaykingson/vite-plus-base";
+
+export default defineWorkspaceConfig({
+  bingo: {
+    blockPackageJson: { name: "app" },
+    blockArchify: {},
+  },
+});`;
+
 describe("blockArchify", () => {
-  it("pins Archify v3.3.2 in one constant", () => {
-    expect(ARCHIFY_SOURCE).toEqual({
+  it("pins the v3.3.2 release checksum next to the source", () => {
+    expect(ARCHIFY_SOURCE).toMatchObject({
       repository: "https://github.com/tt-a1i/archify",
       tag: "v3.3.2",
       sha: "a0199aab7bc1e87821c286f9b297afb8f98894ec",
+      releaseSha256: "932d915f83fdbf44796cc6b20b085455a763491306e1b8dee92047e11dddc0ea",
     });
   });
 
-  it("vendors the two skills without tests or screenshots", () => {
+  it("lists the two skills without tests or screenshots", () => {
     expect(manifest).toContain("archify/SKILL.md");
     expect(manifest).toContain("archify/LICENSE");
     expect(manifest).toContain("archify/bin/archify.mjs");
@@ -59,23 +66,23 @@ describe("blockArchify", () => {
     );
   });
 
-  it("does not read the snapshot when the block is only probed", () => {
+  it("writes nothing when bingo.blockArchify is absent", () => {
     const creation = (
       blockArchify as unknown as {
-        produce: (context: { options: { preset: string } }) => { files?: unknown };
+        produce: (context: { props?: { enabled?: boolean } }) => { files?: unknown };
       }
-    ).produce({ options: { preset: "default" } });
+    ).produce({});
 
     expect(creation.files).toBeUndefined();
   });
 
-  it("writes both skills when --add-archify is set and keeps other skills", async () => {
+  it("fetches the pinned release when bingo.blockArchify is set", async () => {
     const creation = await produceTemplate(stratumTemplate, {
       mode: "setup",
-      options: {
-        preset: "default",
-        name: "app",
-        [ADD_ARCHIFY_OPTION]: true,
+      options: { preset: "default", name: "app" },
+      files: {
+        "package.json": JSON.stringify({ name: "app", private: true }),
+        "vite.config.ts": viteConfig,
       },
     } as unknown as Parameters<typeof produceTemplate>[1]);
 
@@ -99,5 +106,5 @@ describe("blockArchify", () => {
       readNestedFile(files, [".agents", "skills", "setup-matt-pocock-skills", "SKILL.md"]),
     ).toContain("setup-matt-pocock-skills");
     expect(creation.suggestions?.some((line) => line.includes(ARCHIFY_SOURCE.sha))).toBe(true);
-  });
+  }, 60_000);
 });

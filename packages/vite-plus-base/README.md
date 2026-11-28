@@ -50,7 +50,7 @@ GitHub engineering setup is applied automatically (no interactive prompts):
 
 ### Archify (opt-in)
 
-[`blockArchify`](template/src/blocks/blockArchify/blockArchify.ts) vendors the [Archify](https://github.com/tt-a1i/archify) skills `archify` and `archify-pr` under `.agents/skills/`. It is registered on the template and left out of the default preset. Bingo's block switch is `--add-archify`. `vp run bingo` turns that switch on when `vite.config.ts` contains `bingo.blockArchify`.
+[`blockArchify`](template/src/blocks/blockArchify/blockArchify.ts) is a normal preset block. It reads `bingo.blockArchify` itself, the same way the other blocks read their own `bingo` keys. With that object present, generate time downloads the [Archify v3.3.2 release](https://github.com/tt-a1i/archify/releases/tag/v3.3.2), checks `ARCHIFY_SOURCE.releaseSha256`, and writes the manifest paths under `.agents/skills/archify/` and `.agents/skills/archify-pr/`. The release zip has the `archify` skill only; `archify-pr` is fetched from the pinned commit and checked with the hashes next to that constant. The verified zip is cached under `$XDG_CACHE_HOME/vite-plus-base/archify` (or `~/.cache/vite-plus-base/archify`). The package does not contain the skill bytes. Commit the generated skills in the consumer.
 
 ```ts
 export default defineWorkspaceConfig({
@@ -65,9 +65,7 @@ export default defineWorkspaceConfig({
 vp run bingo
 ```
 
-First-time setup can pass the same switch to the template CLI: `vite-plus-base-template --mode setup --directory . --add-archify`.
-
-There is no official npm package yet, so the skills are copied into the consumer. When a package exists, delete this block and link the skills with [pnpm Agent Skills](https://pnpm.io/agent-skills): add that package as a direct devDependency, then record approval and the link directory in `pnpm-workspace.yaml`:
+There is no official npm package yet. When one exists, delete this block and link the skills with [pnpm Agent Skills](https://pnpm.io/agent-skills): add that package as a direct devDependency, then record approval and the link directory in `pnpm-workspace.yaml`:
 
 ```yaml
 permissions:
@@ -91,13 +89,7 @@ export default defineWorkspaceConfig({
 });
 ```
 
-The pin lives in `ARCHIFY_SOURCE` (`template/src/blocks/blockArchify/archifySource.ts`): repository, tag, and commit SHA. Refresh the snapshot with:
-
-```bash
-vp run @jaykingson/vite-plus-base#sync-archify
-```
-
-Each skill directory keeps Archify's Apache-2.0 `LICENSE` (and the notices the renderer reads at runtime).
+The pin lives in `ARCHIFY_SOURCE` (`template/src/blocks/blockArchify/archifySource.ts`): repository, tag, commit SHA, release URL, and release sha256. Each skill directory keeps Archify's Apache-2.0 `LICENSE` (and the notices the renderer reads at runtime).
 
 ### Glossary map
 
@@ -125,9 +117,7 @@ To refresh the vendored Matt Pocock skills snapshot after upstream changes:
 vp run @jaykingson/vite-plus-base#sync-skills
 ```
 
-This clones [mattpocock/skills](https://github.com/mattpocock/skills) at the pinned ref in `skills-lock.json` and updates `template/src/blocks/blockAgentSkills/vendored/`.
-
-Archify is a separate snapshot. Bump `ARCHIFY_SOURCE`, then run `vp run @jaykingson/vite-plus-base#sync-archify`.
+This clones [mattpocock/skills](https://github.com/mattpocock/skills) at the pinned ref in `skills-lock.json` and updates `template/src/blocks/blockAgentSkills/vendored/`. Archify is not part of that snapshot. Bump `ARCHIFY_SOURCE` when the release pin changes.
 
 ## Usage
 
