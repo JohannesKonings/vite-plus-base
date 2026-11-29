@@ -633,7 +633,7 @@ Custom status surfaces section.
     const renovateJson = JSON.parse(creation.files?.["renovate.json"] as string);
     expect(renovateJson).toEqual({
       $schema: "https://docs.renovatebot.com/renovate-schema.json",
-      extends: ["config:recommended"],
+      extends: ["config:recommended", "group:vitePlus"],
       minimumReleaseAge: "2 days",
       packageRules: [
         {
@@ -685,7 +685,15 @@ Custom status surfaces section.
     } as unknown as Parameters<typeof produceTemplate>[1]);
 
     const renovateJson = JSON.parse(creation.files?.["renovate.json"] as string);
+    expect(renovateJson.extends).toEqual(["config:recommended", "group:vitePlus"]);
     expect(renovateJson.minimumReleaseAge).toBe("2 days");
+    expect(renovateJson.packageRules).toEqual([
+      {
+        description: "Allow immediate updates for @jaykingson/vite-plus-base",
+        matchPackageNames: ["@jaykingson/vite-plus-base"],
+        minimumReleaseAge: null,
+      },
+    ]);
     expect(renovateJson.vulnerabilityAlerts).toEqual({ enabled: true });
     expect(creation.files?.["pnpm-workspace.yaml"]).toBe(
       "minimumReleaseAge: 2880\nminimumReleaseAgeStrict: true\nminimumReleaseAgeExclude:\n  - '@jaykingson/vite-plus-base'\n\npackages:\n  - packages/*\n",

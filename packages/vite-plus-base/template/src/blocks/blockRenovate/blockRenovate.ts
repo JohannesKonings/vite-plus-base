@@ -9,7 +9,7 @@ function createRenovateJson() {
     JSON.stringify(
       {
         $schema: "https://docs.renovatebot.com/renovate-schema.json",
-        extends: ["config:recommended"],
+        extends: ["config:recommended", "group:vitePlus"],
         minimumReleaseAge: MINIMUM_RELEASE_AGE_RENOVATE,
         packageRules: [
           {
