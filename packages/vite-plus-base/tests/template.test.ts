@@ -62,17 +62,17 @@ const existingPackageJson = JSON.stringify({
   devEngines: {
     packageManager: {
       name: "pnpm",
-      version: "12.9.1",
+      version: "12.23.0",
       onFail: "download",
     },
     runtime: {
       name: "node",
-      version: "^24.0.0",
+      version: "^26.13.1",
       onFail: "download",
     },
   },
   engines: {
-    node: ">=22.18.0",
+    node: ">=26.13.1",
   },
 });
 
@@ -101,23 +101,23 @@ describe("vite-plus-base-template", () => {
       devDependencies: {
         vite: "catalog:",
         "dependency-cruiser": "^18.5.0",
-        "@types/node": "^26.6.6",
+        "@types/node": "^26.6.10",
         tsrs: "7.1.0-beta.tsrs2",
       },
       devEngines: {
         packageManager: {
           name: "pnpm",
-          version: "12.9.1",
+          version: "12.23.0",
           onFail: "download",
         },
         runtime: {
           name: "node",
-          version: "^24.0.0",
+          version: "^26.13.1",
           onFail: "download",
         },
       },
       engines: {
-        node: ">=22.18.0",
+        node: ">=26.13.1",
       },
     });
     expect(creation.files?.[".dependency-cruiser.cjs"]).toContain(

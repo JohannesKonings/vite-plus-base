@@ -16,18 +16,18 @@ type Engines = {
 export const defaultDevEngines: DevEngines = {
   packageManager: {
     name: "pnpm",
-    version: "12.9.1",
+    version: "12.23.0",
     onFail: "download",
   },
   runtime: {
     name: "node",
-    version: "^24.0.0",
+    version: "^26.13.1",
     onFail: "download",
   },
 };
 
 export const defaultEngines: Engines = {
-  node: ">=22.18.0",
+  node: ">=26.13.1",
 };
 
 export function mergeDevDependencies(
