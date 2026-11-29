@@ -73,9 +73,9 @@ describe("package-json helpers", () => {
           type: "module",
           scripts: { check: "vp check" },
           devEngines: {
-            packageManager: { name: "pnpm", version: "12.9.1" },
+            packageManager: { name: "pnpm", version: "12.23.0" },
           },
-          engines: { node: ">=22.18.0" },
+          engines: { node: ">=26.13.1" },
           devDependencies: { vite: "catalog:" },
         },
         {
@@ -97,12 +97,12 @@ describe("package-json helpers", () => {
           devEngines: {
             packageManager: {
               name: "pnpm",
-              version: "12.9.1",
+              version: "12.23.0",
               onFail: "download",
             },
             runtime: defaultDevEngines.runtime,
           },
-          engines: { node: ">=22.18.0" },
+          engines: { node: ">=26.13.1" },
           devDependencies: {
             vite: "catalog:",
             "dependency-cruiser": "^18.5.0",
