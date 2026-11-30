@@ -8,7 +8,7 @@ import { intakeFileAsJson } from "./intake/intakeFileAsJson.ts";
 /** Project-owned hook. The generated dispatcher under `.vite-hooks/_` is not committed. */
 export const VITE_HOOKS_DIRECTORY = ".vite-hooks";
 export const VITE_HOOKS_DISPATCHER_GITIGNORE = ".vite-hooks/_";
-export const PRE_COMMIT_COMMAND = "vp check --fix && vpr -r test";
+export const PRE_COMMIT_COMMAND = "vp staged && vpr -r test -- --changed";
 export const PREPARE_SCRIPT = "vp config";
 
 const BROAD_VITE_HOOKS_IGNORES = new Set([".vite-hooks", ".vite-hooks/"]);

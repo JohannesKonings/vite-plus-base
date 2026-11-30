@@ -70,6 +70,7 @@ describe("blockGitHooks", () => {
     const hook = readCreatedFile(
       (creation.files?.[".vite-hooks"] as { "pre-commit"?: unknown } | undefined)?.["pre-commit"],
     );
+    expect(PRE_COMMIT_COMMAND).toBe("vp staged && vpr -r test -- --changed");
     expect(hook).toEqual({ contents: preCommitHookSource(), executable: true });
     expect(hook?.contents).toBe(`${PRE_COMMIT_COMMAND}\n`);
     expect(creation.files?.[".gitignore"]).toBe(".vite-hooks/_\n");
@@ -102,7 +103,7 @@ describe("blockGitHooks", () => {
         "package.json": packageWithPrepare,
         ".gitignore": "node_modules\n.vite-hooks/\n",
         ".vite-hooks": {
-          "pre-commit": ["vp staged\n", { executable: true }],
+          "pre-commit": ["vp check --fix && vpr -r test\n", { executable: true }],
         },
       },
     } as unknown as Parameters<typeof produceTemplate>[1]);

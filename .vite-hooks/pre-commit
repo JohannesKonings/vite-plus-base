@@ -1,1 +1,1 @@
-vp check --fix && vpr -r test
+vp staged && vpr -r test -- --changed
