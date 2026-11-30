@@ -97,6 +97,7 @@ describe("vite-plus-base-template", () => {
       type: "module",
       scripts: {
         check: "vp check",
+        prepare: "vp config",
       },
       devDependencies: {
         vite: "catalog:",

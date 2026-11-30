@@ -23,6 +23,8 @@ const TRANSITION_INTAKE_PATHS = [
   "docs/agents/domain.md",
   ".vscode/settings.json",
   ".vscode/extensions.json",
+  // blockGitHooks merges the dispatcher ignore into the existing file.
+  ".gitignore",
 ] as const;
 
 function isModeExecutable(mode: number) {

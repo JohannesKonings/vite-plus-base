@@ -1,5 +1,6 @@
 import { base } from "../base.ts";
 import { blockAgentSkills } from "../blocks/blockAgentSkills/blockAgentSkills.ts";
+import { blockGitHooks } from "../blocks/blockGitHooks.ts";
 import { blockGitHubActionsCI } from "../blocks/blockGitHubActionsCI/blockGitHubActionsCI.ts";
 import { blockPackageJson } from "../blocks/blockPackageJson/blockPackageJson.ts";
 import { blockRenovate } from "../blocks/blockRenovate/blockRenovate.ts";
@@ -13,6 +14,7 @@ export const presetDefault = base.createPreset({
   },
   blocks: [
     blockPackageJson,
+    blockGitHooks,
     blockRenovate,
     blockAgentSkills,
     blockGitHubActionsCI,

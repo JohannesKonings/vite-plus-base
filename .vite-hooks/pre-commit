@@ -1,0 +1,1 @@
+vp check --fix && vpr -r test
