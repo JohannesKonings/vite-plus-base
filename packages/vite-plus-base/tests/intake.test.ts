@@ -13,6 +13,7 @@ describe("intake helpers", () => {
     expect(files.public).toBeUndefined();
     expect(intakeFileAsJson(files, ["package.json"])).toMatchObject({ name: "vite-plus-base" });
     expect(files["vite.config.ts"]).toBeDefined();
+    expect(files[".gitignore"]).toBeDefined();
   });
 
   it("reads package.json from bingo directory intake tuples", () => {
