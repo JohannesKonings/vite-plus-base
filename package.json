@@ -8,6 +8,8 @@
     "prepare": "vp config"
   },
   "devDependencies": {
+    "@cloudflare/oxlint-config": "catalog:",
+    "@interfere/landmines": "catalog:",
     "@jaykingson/vite-plus-base": "workspace:*",
     "@types/node": "catalog:",
     "dependency-cruiser": "catalog:",
