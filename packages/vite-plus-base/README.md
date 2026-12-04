@@ -10,7 +10,21 @@ pnpm add -D @jaykingson/vite-plus-base vite-plus
 
 ## Template (Bingo Stratum)
 
-This package ships a [Bingo Stratum](https://www.create.bingo/engines/stratum/concepts/blocks) template that adds `dependency-cruiser` to `devDependencies`, installs [Matt Pocock's agent skills](https://github.com/mattpocock/skills) under `.agents/skills/`, and applies GitHub engineering setup docs in `docs/agents/`. Use it directly until [vite-plus transition mode](https://viteplus.dev/guide/create) is available.
+This package ships a [Bingo Stratum](https://www.create.bingo/engines/stratum/concepts/blocks) template that adds `dependency-cruiser` to `devDependencies`, installs [Matt Pocock's agent skills](https://github.com/mattpocock/skills) under `.agents/skills/`, applies GitHub engineering setup docs in `docs/agents/`, and enables Vite DevTools with the Vite Task panel. Use it directly until [vite-plus transition mode](https://viteplus.dev/guide/create) is available.
+
+### Blocks
+
+The default preset runs these blocks: Package JSON, Git Hooks, Renovate, Agent Skills, GitHub Actions CI, TypeScript, Vite DevTools, VS Code, and Remove Files.
+
+**Vite DevTools** adds `@vitejs/devtools` and `@vitejs/devtools-vite-task` to `devDependencies`, enables DevTools for the dev server only (`apply: "serve"`, `embeddedVisibility: "passive"`), and adds a `devtools` task. Open the Vite Task panel with:
+
+```bash
+vp run devtools
+```
+
+That runs `vp dev . --open /__devtools/`. In a package workspace, plain `vp dev` still targets an app package. The task passes `.` so the server is the workspace root, which does not need an `index.html`. Details are written to `docs/agents/devtools.md`.
+
+`@vitejs/devtools` and `@vitejs/devtools-vite-task` are `^0.9.1`, the newest release older than the 2-day minimum release age. Vite Task publishes only 0.9, while vite-plus 1.7 peers `@vitejs/devtools` at `^0.7.1 || ^0.8.0`. This repo allows `^0.9.1` under `peerDependencyRules`. A consumer install can warn about that peer until vite-plus widens it. The dev server still loads the Vite Task panel.
 
 **First-time setup**:
 
@@ -34,7 +48,7 @@ pnpm --package=@jaykingson/vite-plus-base dlx vite-plus-base-template --mode set
 pnpm --package=@jaykingson/vite-plus-base dlx vite-plus-base-bingo && vp check --fix
 ```
 
-The template merges `dependency-cruiser` into `package.json`, installs Matt Pocock skills under `.agents/skills/`, writes GitHub issue-tracker setup to `docs/agents/`, patches `AGENTS.md`, and runs `vp install`. Re-run transition after upgrading to pick up version range changes and refresh the vendored skills snapshot.
+The template merges `dependency-cruiser`, `@vitejs/devtools`, and `@vitejs/devtools-vite-task` into `package.json`, installs Matt Pocock skills under `.agents/skills/`, writes GitHub issue-tracker setup and `docs/agents/devtools.md` to `docs/agents/`, patches `AGENTS.md`, enables the root DevTools task, and runs `vp install`. Re-run transition after upgrading to pick up version range changes and refresh the vendored skills snapshot.
 
 When vite-plus supports Bingo transition mode, the same template will work via `vp create` without changing the template itself.
 
