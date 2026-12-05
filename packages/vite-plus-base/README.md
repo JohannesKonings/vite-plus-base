@@ -10,7 +10,7 @@ pnpm add -D @jaykingson/vite-plus-base vite-plus
 
 ## Template (Bingo Stratum)
 
-This package ships a [Bingo Stratum](https://www.create.bingo/engines/stratum/concepts/blocks) template that adds `dependency-cruiser` to `devDependencies`, installs [Matt Pocock's agent skills](https://github.com/mattpocock/skills) under `.agents/skills/`, applies GitHub engineering setup docs in `docs/agents/`, and writes a Vite DevTools agent doc. DevTools itself is a default of `defineWorkspaceConfig`. Scaffold a new repository with `vp create @jaykingson/vite-plus-base`, which runs `@jaykingson/create-vite-plus-base`. That bin applies this template. A repository that does not already have `vite.config.ts` receives a starter config with `test.passWithNoTests` so `vp test` succeeds before any tests exist. An existing `vite.config.ts` is left unchanged.
+This package ships a [Bingo Stratum](https://www.create.bingo/engines/stratum/concepts/blocks) template that adds `dependency-cruiser` to `devDependencies`, installs [Matt Pocock's agent skills](https://github.com/mattpocock/skills) under `.agents/skills/`, applies GitHub engineering setup docs in `docs/agents/`, and writes a Vite DevTools agent doc. DevTools itself is a default of `defineWorkspaceConfig`. Scaffold a new repository with `vp create @jaykingson` or `vp create @jaykingson:monorepo`. That runs this package's `vite-plus-base` bin. A repository that does not already have `vite.config.ts` receives a starter config with `create.defaultTemplate` set to `@jaykingson` and `test.passWithNoTests` so `vp test` succeeds before any tests exist. An existing `vite.config.ts` is left unchanged.
 
 ### Blocks
 
@@ -31,7 +31,7 @@ The DevTools packages are `^0.9.1`, the newest release older than the 2-day mini
 **First-time setup**:
 
 ```bash
-vp create @jaykingson/vite-plus-base
+vp create @jaykingson:monorepo
 ```
 
 **Update after upgrading** `@jaykingson/vite-plus-base`:
@@ -40,11 +40,11 @@ vp create @jaykingson/vite-plus-base
 vp run bingo
 ```
 
-`vp run bingo` runs `vite-plus-base-bingo` in transition mode. The create package's bin calls that same `runBingo` runner. `--mode setup` is the default for a new repository, and `--mode transition` matches `vp run bingo`, including `bingo.plugins` and `.vite-plus-base/manifest.json`. When Vite+ releases `vp create <template> --transition`, `vp create @jaykingson/vite-plus-base --transition` can replace `vp run bingo`.
+`vp run bingo` runs `vite-plus-base-bingo` in transition mode. The `vite-plus-base` bin calls that same `runBingo` runner. `--mode setup` is the default for a new repository, and `--mode transition` matches `vp run bingo`, including `bingo.plugins` and `.vite-plus-base/manifest.json`. When Vite+ passes `--mode transition` to an npm template, `vp create @jaykingson:monorepo --transition` can replace `vp run bingo`.
 
 `defineWorkspaceConfig` registers a `bingo` task that runs `vite-plus-base-bingo` (transition mode) and then `vp check --fix`. Transition refreshes the `tsrs` pin and `docs/agents/typescript.md`. An existing `AGENTS.md` is left in place; new setups include a TypeScript subsection that points at that doc.
 
-Without a local install, `vp create @jaykingson/vite-plus-base` is the setup command. To re-apply the template from a checkout that already depends on this package, run `vp run bingo`, then `vp check --fix`.
+Without a local install, `vp create @jaykingson:monorepo` is the setup command. To re-apply the template from a checkout that already depends on this package, run `vp run bingo`, then `vp check --fix`.
 
 The template merges `dependency-cruiser` into `package.json`, installs Matt Pocock skills under `.agents/skills/`, writes GitHub issue-tracker setup and `docs/agents/devtools.md` to `docs/agents/`, patches `AGENTS.md`, and runs `vp install`. DevTools and the `devtools` task arrive with the package version, through `defineWorkspaceConfig`. Re-run transition after upgrading to refresh the agent doc and the vendored skills snapshot.
 

@@ -8,6 +8,9 @@ import { intakeFile } from "./intake/intakeFile.ts";
  * An existing vite.config.ts is left to the repository.
  */
 export const scaffoldViteConfigSource = `export default {
+  create: {
+    defaultTemplate: "@jaykingson",
+  },
   test: {
     passWithNoTests: true,
   },

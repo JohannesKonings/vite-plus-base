@@ -110,7 +110,7 @@ export async function runVitePlusBaseTransition(
 }
 
 /**
- * Bin entry for `vp create` and `vite-plus-base-template`.
+ * Bin entry for `vp create @jaykingson:monorepo` (`vite-plus-base`).
  * Setup and transition both call {@link runBingo}: the default preset plus
  * `bingo.plugins`, then `.vite-plus-base/manifest.json`.
  */

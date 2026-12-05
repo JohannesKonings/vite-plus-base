@@ -31,7 +31,7 @@ CI runner images and action versions are pinned by `@jaykingson/vite-plus-base`.
 
 ### vp create
 
-`vp create @jaykingson/vite-plus-base` scaffolds a repository from this template. `vp run bingo` re-applies it until Vite+ releases `vp create @jaykingson/vite-plus-base --transition`. See `docs/agents/create.md`.
+`vp create @jaykingson` scaffolds a repository (`vp create @jaykingson:monorepo` selects it directly). `vp run bingo` re-applies the template until Vite+ passes `--transition` through to an npm template. See `docs/agents/create.md`.
 
 ### Vite DevTools
 
