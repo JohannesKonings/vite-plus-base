@@ -55,6 +55,28 @@ function workspaceDevtools(): PluginOption {
   }).then(limitDevtoolsToServe);
 }
 
+// `--open` spawns wslview (WSL) or xdg-open. A missing binary logs
+// `spawn … ENOENT` after startup, and Vite's Local line is only `/`, which
+// 404s at a workspace root. Print the full DevTools URL instead.
+function devtoolsUrlPlugin(): Plugin {
+  return {
+    name: "vite-plus-base:devtools-url",
+    apply: "serve",
+    configureServer(server) {
+      const printUrls = server.printUrls.bind(server);
+      server.printUrls = () => {
+        printUrls();
+        const local = server.resolvedUrls?.local[0];
+        if (!local) {
+          return;
+        }
+        const url = new URL("/__devtools/", local).href;
+        server.config.logger.info(`  ➜  Vite DevTools: ${url}`);
+      };
+    },
+  };
+}
+
 export const sharedDefaults: ViteUserConfig = {
   fmt: {},
   lint: {
@@ -75,7 +97,7 @@ export const workspaceDefaults: ViteUserConfig = {
     jsPlugins: [{ name: "vite-plus", specifier: "vite-plus/oxlint-plugin" }],
     rules: { "vite-plus/prefer-vite-plus-imports": "error" },
   },
-  plugins: [workspaceDevtools()],
+  plugins: [workspaceDevtools(), devtoolsUrlPlugin()],
   run: {
     cache: true,
     tasks: {
@@ -84,7 +106,7 @@ export const workspaceDefaults: ViteUserConfig = {
         cache: false,
       },
       devtools: {
-        command: "vp dev . --open /__devtools/",
+        command: "vp dev .",
         cache: false,
       },
     },

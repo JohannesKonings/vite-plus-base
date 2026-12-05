@@ -19,4 +19,4 @@ Multi-context: see `GLOSSARY-MAP.md` for per-context glossaries. See `docs/agent
 
 ### Vite DevTools
 
-`vp run devtools` starts the workspace-root dev server and opens `/__devtools/`. The task and plugin come from `defineWorkspaceConfig`. The Vite Task panel lists `vp run` tasks. See `docs/agents/devtools.md`.
+`vp run devtools` starts the workspace-root dev server and prints the `/__devtools/` URL. The task and plugin come from `defineWorkspaceConfig`. The Vite Task panel lists `vp run` tasks. See `docs/agents/devtools.md`.

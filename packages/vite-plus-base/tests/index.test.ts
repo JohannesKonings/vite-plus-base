@@ -110,7 +110,7 @@ describe("@jaykingson/vite-plus-base", () => {
           cache: false,
         },
         devtools: {
-          command: "vp dev . --open /__devtools/",
+          command: "vp dev .",
           cache: false,
         },
       },
@@ -156,7 +156,7 @@ describe("@jaykingson/vite-plus-base", () => {
           cache: false,
         },
         devtools: {
-          command: "vp dev . --open /__devtools/",
+          command: "vp dev .",
           cache: false,
         },
       },
@@ -196,7 +196,7 @@ describe("@jaykingson/vite-plus-base", () => {
       run: { tasks: { devtools: undefined } },
     } as never);
     expect(kept.run?.tasks?.devtools).toEqual({
-      command: "vp dev . --open /__devtools/",
+      command: "vp dev .",
       cache: false,
     });
   });

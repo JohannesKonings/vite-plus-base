@@ -10,7 +10,9 @@ The [Vite Task](https://devtools.vite.dev/vite-task/) panel reads the `vp run` t
 vp run devtools
 ```
 
-That task runs `vp dev . --open /__devtools/` and is not cached. The full-page UI is served at `/__devtools/`.
+That task runs `vp dev .` and is not cached. The dev server prints a `Vite DevTools:` line with the full URL, such as `http://localhost:5173/__devtools/`. Open that URL. The `Local:` line is the server root, and it 404s when the workspace root has no `index.html`.
+
+The task does not pass `--open`. Vite's `--open` launches a browser by spawning `wslview` (WSL, from the `wslu` package) or `xdg-open` (CI, containers, SSH). A missing binary logs `spawn wslview ENOENT` or `spawn xdg-open ENOENT`. The server keeps running, and the `Local:` line is still only `/`. Install `wslu` on WSL, or set `BROWSER` to a browser command, and run `vp dev . --open /__devtools/` when you want a tab. `BROWSER=none` skips the opener.
 
 The dev server prints a 6-digit code and a magic link. Put that link's `#devframe_otp=` hash on `/__devtools/` (the printed link points at `/`, which 404s when the root has no `index.html`). After that, the Vite Task dock lists workspace tasks.
 

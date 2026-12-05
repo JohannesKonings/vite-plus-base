@@ -22,7 +22,7 @@ The default preset runs these blocks: Package JSON, Git Hooks, Renovate, Agent S
 vp run devtools
 ```
 
-That runs `vp dev . --open /__devtools/`. In a package workspace, plain `vp dev` still targets an app package. The task passes `.` so the server is the workspace root, which does not need an `index.html`. Details are written to `docs/agents/devtools.md`.
+That runs `vp dev .` and prints the full `/__devtools/` URL. It does not pass `--open`, so a missing `wslview` or `xdg-open` does not log a spawn error. In a package workspace, plain `vp dev` still targets an app package. The task passes `.` so the server is the workspace root, which does not need an `index.html`. Details are written to `docs/agents/devtools.md`.
 
 `@vitejs/devtools` and `@vitejs/devtools-vite-task` are `^0.9.1`, the newest release older than the 2-day minimum release age. Vite Task publishes only 0.9, while vite-plus 1.7 peers `@vitejs/devtools` at `^0.7.1 || ^0.8.0`. This repo allows `^0.9.1` under `peerDependencyRules`. A consumer install can warn about that peer until vite-plus widens it. The dev server still loads the Vite Task panel.
 
