@@ -104,8 +104,6 @@ describe("vite-plus-base-template", () => {
         "dependency-cruiser": "^18.5.0",
         "@types/node": "^26.6.10",
         tsrs: "7.1.0-beta.tsrs2",
-        "@vitejs/devtools": "^0.9.1",
-        "@vitejs/devtools-vite-task": "^0.9.1",
       },
       devEngines: {
         packageManager: {

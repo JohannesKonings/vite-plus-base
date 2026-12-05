@@ -1,95 +1,61 @@
 import { readFileSync } from "node:fs";
+import { createRequire } from "node:module";
+import { dirname } from "node:path";
+import { fileURLToPath } from "node:url";
 
 import { produceTemplate, type Template } from "bingo";
 import { describe, expect, it } from "vite-plus/test";
 
 import { devtoolsAgentDoc } from "../template/src/blocks/blockDevtools/devtoolsDoc.ts";
-import {
-  DEVTOOLS_PACKAGES,
-  DEVTOOLS_TASK_COMMAND,
-  defaultWorkspaceViteConfig,
-  patchWorkspaceViteConfig,
-} from "../template/src/blocks/blockDevtools/patchWorkspaceViteConfig.ts";
 import template from "../template/src/template.ts";
 
 const stratumTemplate = template as unknown as Template;
 
-const workspaceConfig = `import { defineWorkspaceConfig } from "@jaykingson/vite-plus-base";
+describe("Vite DevTools dependencies", () => {
+  it("pins catalog ranges on the base package, not the repo root", () => {
+    const pkg = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")) as {
+      dependencies: Record<string, string>;
+    };
+    const root = JSON.parse(
+      readFileSync(new URL("../../../package.json", import.meta.url), "utf8"),
+    ) as { devDependencies?: Record<string, string> };
+    const catalog = readFileSync(new URL("../../../pnpm-workspace.yaml", import.meta.url), "utf8");
 
-export default defineWorkspaceConfig({
-  bingo: {
-    blockPackageJson: {
-      name: "app",
-    },
-  },
-});
-`;
-
-describe("patchWorkspaceViteConfig", () => {
-  it("adds a serve-only devtools option and a root devtools task", () => {
-    const patched = patchWorkspaceViteConfig(workspaceConfig);
-
-    expect(patched.status).toBe("patched");
-    if (patched.status !== "patched") {
-      return;
-    }
-
-    expect(patched.source).toContain('apply: "serve"');
-    expect(patched.source).toContain('embeddedVisibility: "passive"');
-    expect(patched.source).toContain(`command: "${DEVTOOLS_TASK_COMMAND}"`);
-    expect(patched.source).toContain("cache: false");
-    expect(patched.source).toContain('name: "app"');
-    expect(patchWorkspaceViteConfig(patched.source).status).toBe("unchanged");
+    expect(pkg.dependencies["@vitejs/devtools"]).toBe("catalog:");
+    expect(pkg.dependencies["@vitejs/devtools-vite-task"]).toBe("catalog:");
+    expect(root.devDependencies?.["@vitejs/devtools"]).toBeUndefined();
+    expect(root.devDependencies?.["@vitejs/devtools-vite-task"]).toBeUndefined();
+    expect(catalog).toContain('"@vitejs/devtools": ^0.9.1');
+    expect(catalog).toContain('"@vitejs/devtools-vite-task": ^0.9.1');
   });
 
-  it("adds the task beside existing run tasks without replacing devtools", () => {
-    const source = `export default defineWorkspaceConfig({
-  devtools: { apply: "build" },
-  run: {
-    tasks: {
-      build: "vp build",
-    },
-  },
-});
-`;
+  it("resolves Vite Task from this package, not the repo root", () => {
+    const fromPreset = createRequire(new URL("../src/presets.ts", import.meta.url));
+    const devtoolsPackage = fromPreset.resolve("@vitejs/devtools/package.json");
+    expect(devtoolsPackage).toContain("@vitejs/devtools");
+    expect(fromPreset.resolve("@vitejs/devtools-vite-task/package.json")).toContain(
+      "@vitejs/devtools-vite-task",
+    );
 
-    const patched = patchWorkspaceViteConfig(source);
-    expect(patched.status).toBe("patched");
-    if (patched.status !== "patched") {
-      return;
-    }
+    const { isPackageExists } = createRequire(devtoolsPackage)("local-pkg") as {
+      isPackageExists: (name: string, options: { paths: string[] }) => boolean;
+    };
+    const packageRoot = dirname(fromPreset.resolve("@jaykingson/vite-plus-base/package.json"));
+    const repoRoot = fileURLToPath(new URL("../../..", import.meta.url));
 
-    expect(patched.source).toContain('devtools: { apply: "build" }');
-    expect(patched.source).toContain('build: "vp build"');
-    expect(patched.source).toContain(`command: "${DEVTOOLS_TASK_COMMAND}"`);
-  });
-
-  it("skips configs that do not call defineWorkspaceConfig", () => {
-    expect(patchWorkspaceViteConfig("export default defineConfig({});").status).toBe("skipped");
-  });
-
-  it("leaves the base repo root config unchanged", () => {
-    const source = readFileSync(new URL("../../../vite.config.ts", import.meta.url), "utf8");
-    expect(patchWorkspaceViteConfig(source).status).toBe("unchanged");
+    expect(isPackageExists("@vitejs/devtools-vite-task", { paths: [packageRoot] })).toBe(true);
+    expect(isPackageExists("@vitejs/devtools-vite-task", { paths: [repoRoot] })).toBe(false);
   });
 });
 
 describe("Vite DevTools block", () => {
-  it("pins the same ranges as the pnpm catalog", () => {
-    const catalog = readFileSync(new URL("../../../pnpm-workspace.yaml", import.meta.url), "utf8");
-
-    for (const [name, version] of Object.entries(DEVTOOLS_PACKAGES)) {
-      expect(catalog).toContain(`"${name}": ${version}`);
-    }
-  });
-
   it("writes the agent doc that the base repo dogfoods", () => {
     expect(readFileSync(new URL("../../../docs/agents/devtools.md", import.meta.url), "utf8")).toBe(
       devtoolsAgentDoc,
     );
   });
 
-  it("enables devtools on an existing workspace config during transition", async () => {
+  it("writes the doc without adding dependencies or a vite config", async () => {
     const creation = await produceTemplate(stratumTemplate, {
       mode: "transition",
       options: { preset: "default", name: "app" },
@@ -98,16 +64,21 @@ describe("Vite DevTools block", () => {
           name: "app",
           devDependencies: { vite: "catalog:" },
         }),
-        "vite.config.ts": workspaceConfig,
+        "vite.config.ts": `import { defineWorkspaceConfig } from "@jaykingson/vite-plus-base";
+
+export default defineWorkspaceConfig({});
+`,
       },
     } as unknown as Parameters<typeof produceTemplate>[1]);
 
-    const pkg = JSON.parse(creation.files?.["package.json"] as string);
-    expect(pkg.devDependencies["@vitejs/devtools"]).toBe("^0.9.1");
-    expect(pkg.devDependencies["@vitejs/devtools-vite-task"]).toBe("^0.9.1");
+    const pkg = JSON.parse(creation.files?.["package.json"] as string) as {
+      devDependencies: Record<string, string>;
+    };
+    expect(pkg.devDependencies["@vitejs/devtools"]).toBeUndefined();
+    expect(pkg.devDependencies["@vitejs/devtools-vite-task"]).toBeUndefined();
     expect(pkg.devDependencies.vite).toBe("catalog:");
-    expect(creation.files?.["vite.config.ts"]).toContain('apply: "serve"');
-    expect(creation.files?.["vite.config.ts"]).toContain(DEVTOOLS_TASK_COMMAND);
+    expect(creation.files?.["vite.config.ts"]).toBeUndefined();
+
     const docs = creation.files?.docs;
     const agents =
       docs && typeof docs === "object" ? (docs as { agents?: unknown }).agents : undefined;
@@ -116,28 +87,5 @@ describe("Vite DevTools block", () => {
         ? (agents as { "devtools.md"?: unknown })["devtools.md"]
         : undefined;
     expect(devtoolsDoc).toBe(devtoolsAgentDoc);
-  });
-
-  it("keeps catalog specifiers already chosen by the package workspace", async () => {
-    const creation = await produceTemplate(stratumTemplate, {
-      mode: "transition",
-      options: { preset: "default", name: "app" },
-      files: {
-        "package.json": JSON.stringify({
-          name: "app",
-          devDependencies: {
-            vite: "catalog:",
-            "@vitejs/devtools": "catalog:",
-            "@vitejs/devtools-vite-task": "catalog:",
-          },
-        }),
-        "vite.config.ts": defaultWorkspaceViteConfig(),
-      },
-    } as unknown as Parameters<typeof produceTemplate>[1]);
-
-    const pkg = JSON.parse(creation.files?.["package.json"] as string);
-    expect(pkg.devDependencies["@vitejs/devtools"]).toBe("catalog:");
-    expect(pkg.devDependencies["@vitejs/devtools-vite-task"]).toBe("catalog:");
-    expect(creation.files?.["vite.config.ts"]).toBeUndefined();
   });
 });

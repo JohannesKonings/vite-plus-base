@@ -10,8 +10,6 @@
   "devDependencies": {
     "@jaykingson/vite-plus-base": "workspace:*",
     "@types/node": "catalog:",
-    "@vitejs/devtools": "catalog:",
-    "@vitejs/devtools-vite-task": "catalog:",
     "dependency-cruiser": "catalog:",
     "tsrs": "catalog:",
     "vite": "catalog:",

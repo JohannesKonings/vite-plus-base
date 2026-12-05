@@ -18,16 +18,4 @@ export default defineWorkspaceConfig({
       },
     },
   },
-  devtools: {
-    apply: "serve",
-    embeddedVisibility: "passive",
-  },
-  run: {
-    tasks: {
-      devtools: {
-        command: "vp dev . --open /__devtools/",
-        cache: false,
-      },
-    },
-  },
 });

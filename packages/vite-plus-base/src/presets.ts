@@ -1,4 +1,59 @@
-import type { ViteUserConfig } from "vite-plus";
+import { readFileSync } from "node:fs";
+import { createRequire } from "node:module";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { DevTools } from "@vitejs/devtools";
+import type { Plugin, PluginOption, ViteUserConfig } from "vite-plus";
+
+// Vite's `devtools` option imports `@vitejs/devtools` from vite-plus-core.
+// That import cannot see a dependency of this package. Importing here resolves
+// both packages from `@jaykingson/vite-plus-base`, and `cwd` is this package
+// so Vite Task is discovered beside it rather than at the consumer root.
+const require = createRequire(import.meta.url);
+
+function basePackageRoot(): string {
+  let directory = dirname(fileURLToPath(import.meta.url));
+
+  for (let depth = 0; depth < 6; depth += 1) {
+    try {
+      const pkg = JSON.parse(readFileSync(join(directory, "package.json"), "utf8")) as {
+        name?: string;
+      };
+      if (pkg.name === "@jaykingson/vite-plus-base") {
+        return directory;
+      }
+    } catch {
+      // Keep walking until the published or source package root.
+    }
+
+    const parent = dirname(directory);
+    if (parent === directory) {
+      break;
+    }
+    directory = parent;
+  }
+
+  throw new Error("Could not find the @jaykingson/vite-plus-base package root.");
+}
+
+function limitDevtoolsToServe(plugins: Plugin[]): Plugin[] {
+  for (const plugin of plugins) {
+    if (plugin.apply == null) {
+      plugin.apply = "serve";
+    }
+  }
+
+  return plugins;
+}
+
+function workspaceDevtools(): PluginOption {
+  require.resolve("@vitejs/devtools-vite-task/package.json");
+
+  return DevTools({
+    cwd: basePackageRoot(),
+    embeddedVisibility: "passive",
+  }).then(limitDevtoolsToServe);
+}
 
 export const sharedDefaults: ViteUserConfig = {
   fmt: {},
@@ -20,11 +75,16 @@ export const workspaceDefaults: ViteUserConfig = {
     jsPlugins: [{ name: "vite-plus", specifier: "vite-plus/oxlint-plugin" }],
     rules: { "vite-plus/prefer-vite-plus-imports": "error" },
   },
+  plugins: [workspaceDevtools()],
   run: {
     cache: true,
     tasks: {
       bingo: {
         command: ["vp exec vite-plus-base-bingo", "vp check --fix"],
+        cache: false,
+      },
+      devtools: {
+        command: "vp dev . --open /__devtools/",
         cache: false,
       },
     },

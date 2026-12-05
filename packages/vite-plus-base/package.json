@@ -42,6 +42,8 @@
     "sync-skills": "node --experimental-strip-types scripts/sync-matt-pocock-skills.mts"
   },
   "dependencies": {
+    "@vitejs/devtools": "catalog:",
+    "@vitejs/devtools-vite-task": "catalog:",
     "bingo": "catalog:",
     "bingo-stratum": "catalog:",
     "zod": "catalog:"
