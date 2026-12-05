@@ -15,6 +15,9 @@ import { runVitePlusBaseTemplate } from "../template/run.ts";
 
 const repoPluginPath = fileURLToPath(new URL("./fixtures/repo-plugin.ts", import.meta.url));
 const webPluginPath = fileURLToPath(new URL("./fixtures/web-plugin.ts", import.meta.url));
+const foreignPluginPath = fileURLToPath(
+  new URL("./fixtures/foreign-package-json.ts", import.meta.url),
+);
 const defineWorkspacePath = fileURLToPath(new URL("../src/index.ts", import.meta.url));
 
 describe("bingo plugins", () => {
@@ -154,6 +157,54 @@ describe("bingo plugins", () => {
       await rm(root, { recursive: true, force: true });
     }
   }, 60_000);
+
+  it("passes packageOnly to a plugin's own Package JSON block", async () => {
+    const root = await mkdtemp(path.join(tmpdir(), "vite-plus-base-foreign-package-json-"));
+
+    try {
+      await mkdir(path.join(root, "apps/web"), { recursive: true });
+      await writeFile(path.join(root, "pnpm-workspace.yaml"), "packages:\n  - apps/*\n");
+      await writeFile(
+        path.join(root, "package.json"),
+        `${JSON.stringify({ name: "fixture", private: true, type: "module" }, null, 2)}\n`,
+      );
+      await writeFile(
+        path.join(root, "apps/web/package.json"),
+        `${JSON.stringify({ name: "web", private: true, type: "module" }, null, 2)}\n`,
+      );
+      await writeFile(
+        path.join(root, "vite.config.ts"),
+        `import { defineWorkspaceConfig } from ${JSON.stringify(defineWorkspacePath)};
+
+export default defineWorkspaceConfig({
+  bingo: { blockPackageJson: { name: "fixture" } },
+});
+`,
+      );
+      await writeFile(
+        path.join(root, "apps/web/vite.config.ts"),
+        `import { defineApplicationConfig } from ${JSON.stringify(defineWorkspacePath)};
+import { foreignPlugin } from ${JSON.stringify(foreignPluginPath)};
+
+export default defineApplicationConfig({
+  bingo: { plugins: [foreignPlugin()] },
+});
+`,
+      );
+
+      await runBingo(root, { skipScripts: true });
+
+      await expect(
+        readFile(path.join(root, "apps/web/pnpm-workspace.yaml"), "utf8"),
+      ).rejects.toThrow();
+      const webPackage = JSON.parse(
+        await readFile(path.join(root, "apps/web/package.json"), "utf8"),
+      ) as { devDependencies?: Record<string, string> };
+      expect(webPackage.devDependencies?.["cdk-preflight"]).toBe("^1.20.19");
+    } finally {
+      await rm(root, { recursive: true, force: true });
+    }
+  });
 
   it("drops the TypeScript and VS Code blocks when exclude names them", async () => {
     const root = await mkdtemp(path.join(tmpdir(), "vite-plus-base-bingo-exclude-"));

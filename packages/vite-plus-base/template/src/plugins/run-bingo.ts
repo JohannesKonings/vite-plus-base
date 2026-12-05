@@ -139,10 +139,15 @@ async function produceScope(
     mode,
     offline: true,
     options: prepared as never,
+    // A plugin's blockPackageJson is a different function from the one this
+    // package bundles (it imports `@jaykingson/vite-plus-base/bingo`). Stratum
+    // matches extensions by that function, so packageOnly has to target the
+    // block that is actually in the preset. Otherwise the full block writes a
+    // nested pnpm-workspace.yaml into the package.
     refinements: scope.includeBase
       ? undefined
       : {
-          extensions: [blockPackageJson({ properties: { packageOnly: true } })],
+          extensions: [packageOnlyExtension(blocks)],
         },
   });
   const system = createSystemContext({ directory: scope.directory, offline: true });
@@ -151,6 +156,27 @@ async function produceScope(
     skips: { requests: true, scripts: skipScripts },
     system,
   });
+}
+
+function packageOnlyExtension(blocks: ListedBlock[]): ReturnType<typeof blockPackageJson> {
+  const block = blocks.find(
+    (entry) => slug(entry.block.about?.name ?? "") === "package-json",
+  )?.block;
+  if (typeof block === "function") {
+    const extension = (
+      block as (props: { properties: { packageOnly: true } }) => {
+        block?: unknown;
+        props?: unknown;
+      }
+    )({
+      properties: { packageOnly: true },
+    });
+    if (extension && typeof extension === "object" && extension.block && extension.props) {
+      return extension as ReturnType<typeof blockPackageJson>;
+    }
+  }
+
+  return blockPackageJson({ properties: { packageOnly: true } });
 }
 
 function manifestEntries(
