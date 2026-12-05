@@ -20,6 +20,11 @@ export type CreatePlugin = {
   /** Specifier written when the workspace is not already using the pnpm catalog. */
   range: string;
   scope: CreatePluginScope;
+  /**
+   * Package directory names under `apps/` or `packages/`.
+   * Defaults to `[id]`. The preset keys off these package names.
+   */
+  directories?: readonly string[];
 };
 
 export const CREATE_PLUGINS: readonly CreatePlugin[] = [
@@ -29,10 +34,25 @@ export const CREATE_PLUGINS: readonly CreatePlugin[] = [
     packageName: "@jaykingson/cdk-toolbox",
     subpath: "./bingo-blocks",
     presetExport: "cdkToolbox",
-    range: "0.0.1",
+    range: "0.0.2",
     scope: "application",
+    directories: ["cdk-app", "cdk-account-setup"],
   },
 ];
+
+const PACKAGE_DIRECTORY_NAME = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+
+export function pluginPackageNames(plugin: CreatePlugin): readonly string[] {
+  const names = plugin.directories?.length ? plugin.directories : [plugin.id];
+  for (const name of names) {
+    if (!PACKAGE_DIRECTORY_NAME.test(name)) {
+      throw new Error(
+        `Plugin "${plugin.id}" has an invalid package directory "${name}". Use lowercase letters, numbers, and hyphens.`,
+      );
+    }
+  }
+  return names;
+}
 
 export function pluginImportSpecifier(plugin: CreatePlugin): string {
   const suffix = plugin.subpath.startsWith("./") ? plugin.subpath.slice(1) : plugin.subpath;
@@ -60,8 +80,11 @@ export function formatKnownPlugins(known: readonly CreatePlugin[] = CREATE_PLUGI
 
   return [
     "Known plugins:",
-    ...known.map(
-      (plugin) => `  ${plugin.id}  ${plugin.label} (${plugin.packageName}, ${plugin.scope})`,
-    ),
+    ...known.map((plugin) => {
+      const place = plugin.directories?.length
+        ? `${plugin.scope}: ${plugin.directories.join(", ")}`
+        : plugin.scope;
+      return `  ${plugin.id}  ${plugin.label} (${plugin.packageName}, ${place})`;
+    }),
   ].join("\n");
 }

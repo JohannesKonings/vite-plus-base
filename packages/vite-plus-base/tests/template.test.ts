@@ -732,8 +732,9 @@ Custom status surfaces section.
       minimumReleaseAge: "2 days",
       packageRules: [
         {
-          description: "Allow immediate updates for @jaykingson/vite-plus-base",
-          matchPackageNames: ["@jaykingson/vite-plus-base"],
+          description:
+            "Allow immediate updates for @jaykingson/vite-plus-base and @jaykingson/cdk-toolbox",
+          matchPackageNames: ["@jaykingson/vite-plus-base", "@jaykingson/cdk-toolbox"],
           minimumReleaseAge: null,
         },
         ...pinnedActionRules,
@@ -741,7 +742,7 @@ Custom status surfaces section.
       vulnerabilityAlerts: { enabled: true },
     });
     expect(creation.files?.["pnpm-workspace.yaml"]).toBe(
-      "minimumReleaseAge: 2880\nminimumReleaseAgeStrict: true\nminimumReleaseAgeExclude:\n  - '@jaykingson/vite-plus-base'\n",
+      "minimumReleaseAge: 2880\nminimumReleaseAgeStrict: true\nminimumReleaseAgeExclude:\n  - '@jaykingson/vite-plus-base'\n  - '@jaykingson/cdk-toolbox'\n",
     );
     expect(creation.files?.["renovate.json"]).toContain(
       "// vite-plus-base pins GitHub Actions and runner images deliberately.",
@@ -763,7 +764,7 @@ Custom status surfaces section.
     } as unknown as Parameters<typeof produceTemplate>[1]);
 
     expect(creation.files?.["pnpm-workspace.yaml"]).toBe(
-      "minimumReleaseAge: 2880\nminimumReleaseAgeStrict: true\nminimumReleaseAgeExclude:\n  - '@jaykingson/vite-plus-base'\n\npackages:\n  - packages/*\n",
+      "minimumReleaseAge: 2880\nminimumReleaseAgeStrict: true\nminimumReleaseAgeExclude:\n  - '@jaykingson/vite-plus-base'\n  - '@jaykingson/cdk-toolbox'\n\npackages:\n  - packages/*\n",
     );
     expect(parseRenovateJson(creation.files?.["renovate.json"] as string).minimumReleaseAge).toBe(
       "2 days",
@@ -791,15 +792,16 @@ Custom status surfaces section.
     expect(renovateJson.minimumReleaseAge).toBe("2 days");
     expect(renovateJson.packageRules).toEqual([
       {
-        description: "Allow immediate updates for @jaykingson/vite-plus-base",
-        matchPackageNames: ["@jaykingson/vite-plus-base"],
+        description:
+          "Allow immediate updates for @jaykingson/vite-plus-base and @jaykingson/cdk-toolbox",
+        matchPackageNames: ["@jaykingson/vite-plus-base", "@jaykingson/cdk-toolbox"],
         minimumReleaseAge: null,
       },
       ...pinnedActionRules,
     ]);
     expect(renovateJson.vulnerabilityAlerts).toEqual({ enabled: true });
     expect(creation.files?.["pnpm-workspace.yaml"]).toBe(
-      "minimumReleaseAge: 2880\nminimumReleaseAgeStrict: true\nminimumReleaseAgeExclude:\n  - '@jaykingson/vite-plus-base'\n\npackages:\n  - packages/*\n",
+      "minimumReleaseAge: 2880\nminimumReleaseAgeStrict: true\nminimumReleaseAgeExclude:\n  - '@jaykingson/vite-plus-base'\n  - '@jaykingson/cdk-toolbox'\n\npackages:\n  - packages/*\n",
     );
   });
 

@@ -37,9 +37,9 @@ vp create @jaykingson:monorepo -- --plugins cdk-toolbox --directory aws-ops
 
 `--plugins` selects from the known list in this package (`cdk-toolbox` first: `@jaykingson/cdk-toolbox`, preset `cdkToolbox`, scope `application`). A terminal with no flag shows a multiselect. `--no-plugins` selects none. Vite+ 1.7 only forwards template arguments that come after `--`, and it inherits the terminal, so the prompt works there. The flag is what a non-terminal run uses.
 
-An application plugin is added to `apps/<id>` and listed on that package's `defineApplicationConfig`. A library plugin uses `packages/<id>`. A workspace plugin is listed on the root `defineWorkspaceConfig`. The new dependency uses `catalog:` when the repository already uses the pnpm catalog, and the entry's range otherwise. Setup runs `vp install`, then `runBingo`, so the plugin blocks run. `vp run bingo` and `--mode transition` read `bingo.plugins` from the config and do not ask again.
+An application plugin is added under `apps/`. `directories` on the plugin entry names those packages; otherwise the directory is the plugin id. A library plugin uses `packages/` the same way. A workspace plugin is listed on the root `defineWorkspaceConfig`. The new dependency uses `catalog:` when the repository already uses the pnpm catalog, and the entry's range otherwise. Setup runs `vp install`, then `runBingo`, so the plugin blocks run. `vp run bingo` and `--mode transition` read `bingo.plugins` from the config and do not ask again.
 
-`cdk-toolbox` adds `cdk-preflight`. It does not add a CDK app, `aws-cdk-lib`, or a synth task.
+`cdk-toolbox` is placed in `apps/cdk-app` and `apps/cdk-account-setup`. The preset in `@jaykingson/cdk-toolbox` writes the CDK apps, including `aws-cdk-lib` and a synth task.
 
 **Update after upgrading** `@jaykingson/vite-plus-base`:
 

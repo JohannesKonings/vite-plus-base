@@ -36,7 +36,7 @@ Select a known plugin when you create the repository. Vite+ 1.7 forwards argumen
 vp create @jaykingson:monorepo -- --plugins cdk-toolbox --directory aws-ops
 ```
 
-`cdk-toolbox` is wired into `apps/cdk-toolbox/vite.config.ts`. The plugin list lives in `@jaykingson/vite-plus-base`, not in the create manifest. See [docs/agents/create.md](docs/agents/create.md).
+`cdk-toolbox` is wired into `apps/cdk-app` and `apps/cdk-account-setup`. The plugin list lives in `@jaykingson/vite-plus-base`, not in the create manifest. See [docs/agents/create.md](docs/agents/create.md).
 
 ## Consumer wiring
 

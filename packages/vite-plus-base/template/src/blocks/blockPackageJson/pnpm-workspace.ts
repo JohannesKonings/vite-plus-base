@@ -1,5 +1,5 @@
 import {
-  MINIMUM_RELEASE_AGE_EXCLUDE_PACKAGE,
+  MINIMUM_RELEASE_AGE_EXCLUDE_PACKAGES,
   MINIMUM_RELEASE_AGE_PNPM_MINUTES,
 } from "../../constants/minimumReleaseAge.ts";
 
@@ -7,7 +7,7 @@ const RELEASE_AGE_HEADER = [
   `minimumReleaseAge: ${MINIMUM_RELEASE_AGE_PNPM_MINUTES}`,
   "minimumReleaseAgeStrict: true",
   "minimumReleaseAgeExclude:",
-  `  - '${MINIMUM_RELEASE_AGE_EXCLUDE_PACKAGE}'`,
+  ...MINIMUM_RELEASE_AGE_EXCLUDE_PACKAGES.map((name) => `  - '${name}'`),
 ] as const;
 
 export function formatMinimalPnpmWorkspaceYaml() {

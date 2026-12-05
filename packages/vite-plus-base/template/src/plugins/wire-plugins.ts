@@ -10,6 +10,7 @@ import {
 } from "../blocks/blockPackageJson/pnpm-workspace.ts";
 import {
   pluginImportSpecifier,
+  pluginPackageNames,
   type CreatePlugin,
   type CreatePluginScope,
 } from "./create-plugins.ts";
@@ -218,34 +219,9 @@ export async function wireSelectedPlugins(
     ]);
 
     for (const plugin of scoped) {
-      const packageDirectory = path.join(
-        root,
-        scope === "application" ? "apps" : "packages",
-        plugin.id,
-      );
-      await mkdir(packageDirectory, { recursive: true });
-      const manifestPath = path.join(packageDirectory, "package.json");
-      const namedPackage = ensurePackageIdentity(
-        await readPackageJson(manifestPath),
-        plugin.id,
-        false,
-      );
-      const updated = withDevDependencies(
-        namedPackage.packageJson,
-        {
-          "@jaykingson/vite-plus-base": version,
-          [plugin.packageName]: plugin.range,
-        },
-        useCatalog,
-      );
-      pins.push(...updated.pins);
-      if (namedPackage.changed || updated.changed) {
-        await writeJson(
-          manifestPath,
-          updated.changed ? updated.packageJson : namedPackage.packageJson,
-        );
+      for (const directoryName of pluginPackageNames(plugin)) {
+        await wirePluginPackage(root, scope, plugin, directoryName, version, useCatalog, pins);
       }
-      await writePackageConfig(packageDirectory, scope, plugin);
     }
   }
 
@@ -257,6 +233,42 @@ export async function wireSelectedPlugins(
   ) {
     await writeIfChanged(workspacePath, pinnedYaml);
   }
+}
+
+async function wirePluginPackage(
+  root: string,
+  scope: "application" | "library",
+  plugin: CreatePlugin,
+  directoryName: string,
+  version: string,
+  useCatalog: boolean,
+  pins: CatalogPin[],
+): Promise<void> {
+  const packageDirectory = path.join(
+    root,
+    scope === "application" ? "apps" : "packages",
+    directoryName,
+  );
+  await mkdir(packageDirectory, { recursive: true });
+  const manifestPath = path.join(packageDirectory, "package.json");
+  const namedPackage = ensurePackageIdentity(
+    await readPackageJson(manifestPath),
+    directoryName,
+    false,
+  );
+  const updated = withDevDependencies(
+    namedPackage.packageJson,
+    {
+      "@jaykingson/vite-plus-base": version,
+      [plugin.packageName]: plugin.range,
+    },
+    useCatalog,
+  );
+  pins.push(...updated.pins);
+  if (namedPackage.changed || updated.changed) {
+    await writeJson(manifestPath, updated.changed ? updated.packageJson : namedPackage.packageJson);
+  }
+  await writePackageConfig(packageDirectory, scope, plugin);
 }
 
 async function writeRootConfig(

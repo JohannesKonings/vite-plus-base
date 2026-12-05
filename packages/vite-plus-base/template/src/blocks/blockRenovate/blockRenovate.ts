@@ -1,6 +1,6 @@
 import { base } from "../../base.ts";
 import {
-  MINIMUM_RELEASE_AGE_EXCLUDE_PACKAGE,
+  MINIMUM_RELEASE_AGE_EXCLUDE_PACKAGES,
   MINIMUM_RELEASE_AGE_RENOVATE,
 } from "../../constants/minimumReleaseAge.ts";
 import { GITHUB_ACTIONS_PIN_POLICY } from "../blockGitHubActionsCI/actions/pinnedActions.ts";
@@ -25,8 +25,8 @@ function createRenovateJson() {
         minimumReleaseAge: MINIMUM_RELEASE_AGE_RENOVATE,
         packageRules: [
           {
-            description: `Allow immediate updates for ${MINIMUM_RELEASE_AGE_EXCLUDE_PACKAGE}`,
-            matchPackageNames: [MINIMUM_RELEASE_AGE_EXCLUDE_PACKAGE],
+            description: `Allow immediate updates for ${MINIMUM_RELEASE_AGE_EXCLUDE_PACKAGES.join(" and ")}`,
+            matchPackageNames: [...MINIMUM_RELEASE_AGE_EXCLUDE_PACKAGES],
             minimumReleaseAge: null,
           },
           {

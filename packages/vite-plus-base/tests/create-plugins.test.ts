@@ -42,8 +42,9 @@ describe("create plugin selection", () => {
         packageName: "@jaykingson/cdk-toolbox",
         subpath: "./bingo-blocks",
         presetExport: "cdkToolbox",
-        range: "0.0.1",
+        range: "0.0.2",
         scope: "application",
+        directories: ["cdk-app", "cdk-account-setup"],
       },
     ]);
   });
@@ -179,27 +180,38 @@ describe("wire selected plugins", () => {
         `${JSON.stringify({ name: "aws-ops", private: true }, null, 2)}\n`,
       );
 
-      await wireSelectedPlugins(root, [CREATE_PLUGINS[0]], "0.0.16");
+      await wireSelectedPlugins(root, [CREATE_PLUGINS[0]], "0.0.17");
       const first = await snapshot(root);
-      await wireSelectedPlugins(root, [CREATE_PLUGINS[0]], "0.0.16");
+      await wireSelectedPlugins(root, [CREATE_PLUGINS[0]], "0.0.17");
       expect(await snapshot(root)).toEqual(first);
 
       expect(first["vite.config.ts"]).toContain("defineWorkspaceConfig");
       expect(first["vite.config.ts"]).toContain('defaultTemplate: "@jaykingson"');
       expect(first["vite.config.ts"]).not.toContain("cdkToolbox");
-      expect(first["apps/cdk-toolbox/vite.config.ts"]).toBe(
-        renderScopedConfig({
-          helper: "defineApplicationConfig",
-          plugins: [CREATE_PLUGINS[0]],
-          workspace: false,
-        }),
-      );
-      expect(JSON.parse(first["apps/cdk-toolbox/package.json"]).devDependencies).toEqual({
-        "@jaykingson/vite-plus-base": "0.0.16",
-        "@jaykingson/cdk-toolbox": "0.0.1",
+      const applicationConfig = renderScopedConfig({
+        helper: "defineApplicationConfig",
+        plugins: [CREATE_PLUGINS[0]],
+        workspace: false,
+      });
+      expect(first["apps/cdk-app/vite.config.ts"]).toBe(applicationConfig);
+      expect(first["apps/cdk-account-setup/vite.config.ts"]).toBe(applicationConfig);
+      expect(first["apps/cdk-toolbox/vite.config.ts"]).toBeUndefined();
+      expect(JSON.parse(first["apps/cdk-app/package.json"])).toMatchObject({
+        name: "cdk-app",
+        devDependencies: {
+          "@jaykingson/vite-plus-base": "0.0.17",
+          "@jaykingson/cdk-toolbox": "0.0.2",
+        },
+      });
+      expect(JSON.parse(first["apps/cdk-account-setup/package.json"])).toMatchObject({
+        name: "cdk-account-setup",
+        devDependencies: {
+          "@jaykingson/vite-plus-base": "0.0.17",
+          "@jaykingson/cdk-toolbox": "0.0.2",
+        },
       });
       expect(JSON.parse(first["package.json"]).devDependencies).toEqual({
-        "@jaykingson/vite-plus-base": "0.0.16",
+        "@jaykingson/vite-plus-base": "0.0.17",
       });
       expect(first["pnpm-workspace.yaml"]).toContain("apps/*");
     } finally {
@@ -244,8 +256,10 @@ async function snapshot(root: string) {
     "package.json",
     "pnpm-workspace.yaml",
     "vite.config.ts",
-    "apps/cdk-toolbox/package.json",
-    "apps/cdk-toolbox/vite.config.ts",
+    "apps/cdk-app/package.json",
+    "apps/cdk-app/vite.config.ts",
+    "apps/cdk-account-setup/package.json",
+    "apps/cdk-account-setup/vite.config.ts",
   ];
   const result: Record<string, string> = {};
   for (const file of files) {

@@ -12,23 +12,23 @@ The bin calls `runBingo`, the same composed preset as `vp run bingo`: the defaul
 
 The known plugin list lives in `@jaykingson/vite-plus-base` (`template/src/plugins/create-plugins.ts`). Each entry has a label, an npm package, a preset export, and a scope: `workspace`, `library`, or `application`. `@jaykingson/create` stays a template manifest. Vite+ does not read plugin metadata from it, and `vp run bingo` does not load it.
 
-The first entry is `cdk-toolbox`: `@jaykingson/cdk-toolbox`, preset `cdkToolbox` from `@jaykingson/cdk-toolbox/bingo-blocks`, scope `application`.
+The first entry is `cdk-toolbox`: `@jaykingson/cdk-toolbox` `0.0.2`, preset `cdkToolbox` from `@jaykingson/cdk-toolbox/bingo-blocks`, scope `application`, directories `cdk-app` and `cdk-account-setup`.
 
 On a terminal, setup with no plugin flag opens a multiselect. `--plugins cdk-toolbox` (repeatable, or comma-separated) selects without a prompt. `--no-plugins` selects none. A non-terminal run with no flag selects none. Unknown ids fail before any files are written.
 
 Setup writes the base files, adds each selected package as a devDependency, and wires `bingo.plugins` on the config for that scope:
 
-| Scope         | Config                                                 |
-| ------------- | ------------------------------------------------------ |
-| `workspace`   | root `vite.config.ts` (`defineWorkspaceConfig`)        |
-| `application` | `apps/<id>/vite.config.ts` (`defineApplicationConfig`) |
-| `library`     | `packages/<id>/vite.config.ts` (`defineLibraryConfig`) |
+| Scope         | Config                                                                                        |
+| ------------- | --------------------------------------------------------------------------------------------- |
+| `workspace`   | root `vite.config.ts` (`defineWorkspaceConfig`)                                               |
+| `application` | `apps/<directory>/vite.config.ts` (`defineApplicationConfig`). `directories` replaces `<id>`. |
+| `library`     | `packages/<directory>/vite.config.ts` (`defineLibraryConfig`). `directories` replaces `<id>`. |
 
 The root config is switched to `defineWorkspaceConfig` so `vp run bingo` exists. `create.defaultTemplate` stays `@jaykingson`. When the root already uses a `catalog:` specifier, or `pnpm-workspace.yaml` already has a `catalog:` map, the new dependency is `catalog:` and the version is pinned in that catalog. Otherwise the entry's range is written directly. An existing specifier is left in place. Setup then runs `vp install` and `runBingo` again so the plugin blocks apply. That second run can import the preset.
 
 `vp run bingo` and `--mode transition` do not prompt and do not read `--plugins`. They load `bingo.plugins` from the configs already on disk. A second setup with the same selection writes the same files.
 
-`cdk-toolbox` does not scaffold a CDK app. Its block adds `cdk-preflight`. A repository created with that plugin still needs `cdk.json`, a stack entry, `aws-cdk`, `aws-cdk-lib`, `constructs`, and a synth task before `cdk synth` can run.
+`cdk-toolbox` is placed in `apps/cdk-app` and `apps/cdk-account-setup`. The package names are those directory names. `@jaykingson/cdk-toolbox` writes the CDK app and the account-setup app into the package whose name matches. `@jaykingson/cdk-toolbox` is on the minimum-release-age exclude list, with `@jaykingson/vite-plus-base`, so a version published the same day still installs. Package-scoped bingo still cannot add pnpm catalog pins: `packageOnly` writes dependency ranges into the app `package.json`, and an existing `catalog:` specifier is left in place.
 
 ## Arguments Vite+ forwards
 
