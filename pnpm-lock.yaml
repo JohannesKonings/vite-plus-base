@@ -261,6 +261,34 @@ importers:
         specifier: 'catalog:'
         version: 1.7.0(@arethetypeswrong/core@0.18.5)(@types/node@26.6.11)(@vitejs/devtools@0.9.1(@vitejs/devtools-oxc@0.9.1)(@vitejs/devtools-rolldown@0.9.1)(@vitejs/devtools-vite-task@0.9.1)(@vitejs/devtools-vite@0.9.1)(@vitejs/devtools-vitest@0.9.1)(@voidzero-dev/vite-plus-core@8.3.8000)(crossws@0.4.17(srvx@1.0.8))(srvx@1.0.8))(@vitest/browser-preview@5.1.0)(@vitest/ui@5.1.0)(@voidzero-dev/vite-plus-core@8.3.8000(@arethetypeswrong/core@0.18.5)(@types/node@26.6.11)(@vitejs/devtools@0.9.1)(jiti@2.7.0)(publint@0.3.25)(typescript@7.0.2))(jiti@2.7.0)(publint@0.3.25)(typescript@7.0.2)(vitest@5.1.0)
 
+  packages/create-vite-plus-base:
+    dependencies:
+      '@jaykingson/vite-plus-base':
+        specifier: workspace:*
+        version: link:../vite-plus-base
+      bingo:
+        specifier: 'catalog:'
+        version: 0.16.2(zod@4.6.7)
+      bingo-stratum:
+        specifier: 'catalog:'
+        version: 0.11.1(bingo-fs@0.8.0)(bingo-systems@0.9.1)(bingo@0.16.2(zod@4.6.7))(zod@4.6.7)
+      zod:
+        specifier: 'catalog:'
+        version: 4.6.7
+    devDependencies:
+      '@types/node':
+        specifier: 'catalog:'
+        version: 26.6.11
+      tsrs:
+        specifier: 'catalog:'
+        version: 7.1.0-beta.tsrs2
+      vite:
+        specifier: 'catalog:'
+        version: '@voidzero-dev/vite-plus-core@8.3.8000(@arethetypeswrong/core@0.18.5)(@types/node@26.6.11)(@vitejs/devtools@0.9.1)(jiti@2.7.0)(publint@0.3.25)(typescript@7.0.2)'
+      vite-plus:
+        specifier: 'catalog:'
+        version: 1.7.0(@arethetypeswrong/core@0.18.5)(@types/node@26.6.11)(@vitejs/devtools@0.9.1(@vitejs/devtools-oxc@0.9.1)(@vitejs/devtools-rolldown@0.9.1)(@vitejs/devtools-vite-task@0.9.1)(@vitejs/devtools-vite@0.9.1)(@vitejs/devtools-vitest@0.9.1)(@voidzero-dev/vite-plus-core@8.3.8000)(crossws@0.4.17(srvx@1.0.8))(srvx@1.0.8))(@vitest/browser-preview@5.1.0)(@vitest/ui@5.1.0)(@voidzero-dev/vite-plus-core@8.3.8000(@arethetypeswrong/core@0.18.5)(@types/node@26.6.11)(@vitejs/devtools@0.9.1)(jiti@2.7.0)(publint@0.3.25)(typescript@7.0.2))(jiti@2.7.0)(publint@0.3.25)(typescript@7.0.2)(vitest@5.1.0)
+
   packages/vite-plus-base:
     dependencies:
       '@vitejs/devtools':

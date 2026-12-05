@@ -27,3 +27,12 @@ jobs:
             pnpm publish --no-git-checks --access public
           fi
         working-directory: packages/vite-plus-base
+      - name: "Publish @jaykingson/create-vite-plus-base"
+        run: |
+          VERSION=$(node -p "require('./package.json').version")
+          if pnpm view "@jaykingson/create-vite-plus-base@${VERSION}" version 2>/dev/null; then
+            echo "Already published, skipping"
+          else
+            pnpm publish --no-git-checks --access public
+          fi
+        working-directory: packages/create-vite-plus-base
