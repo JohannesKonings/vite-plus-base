@@ -8,4 +8,4 @@ npm `create-*` package for the `@jaykingson/vite-plus-base` Bingo template.
 vp create @jaykingson/vite-plus-base
 ```
 
-The bin defaults to Bingo setup mode. `--mode transition` re-applies the template with Bingo `runTemplate`, the same runner as `vp run bingo`.
+The bin defaults to setup mode. `--mode transition` re-applies the composed preset with `runBingo`, the same runner as `vp run bingo`, and writes `.vite-plus-base/manifest.json`.

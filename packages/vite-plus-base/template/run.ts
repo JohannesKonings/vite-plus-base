@@ -2,15 +2,9 @@ import { readFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { parseArgs } from "node:util";
 
-import {
-  createSystemContext,
-  prepareOptions,
-  runTemplate,
-  runTemplateCLI,
-  type Template,
-} from "bingo";
+import { runTemplateCLI, type Template } from "bingo";
 
-import { intakeForTransition } from "./src/blocks/intake/intakeForTransition.ts";
+import { runBingo } from "./src/plugins/run-bingo.ts";
 import templateSource from "./src/template.ts";
 
 const template = templateSource as unknown as Template;
@@ -85,88 +79,21 @@ function readMode(mode: boolean | string | undefined): Mode {
   throw new Error(`Invalid --mode "${String(mode)}". Use setup or transition.`);
 }
 
-function isInteractive() {
-  if (process.env.VP_CREATE_INTERACTIVE === "0") {
-    return false;
-  }
-
-  if (process.env.VP_CREATE_INTERACTIVE === "1") {
-    return true;
-  }
-
-  return Boolean(process.stdin.isTTY);
-}
-
 function reportError(error: unknown) {
   console.error(error instanceof Error ? error.message : String(error));
   return 1;
 }
 
 /**
- * Re-apply the template the way `vp run bingo` does: Bingo `runTemplate` in
- * transition mode, reading the same intake, without Bingo's CLI fork path.
+ * Re-apply the composed preset the way `vp run bingo` does, including the
+ * dependency manifest. Transition never uses Bingo's CLI, so a matching
+ * `repository` field cannot take the fork path.
  */
-export async function runVitePlusBaseTransition(): Promise<number> {
+export async function runVitePlusBaseTransition(
+  directory = ".",
+  skipScripts = false,
+): Promise<number> {
   try {
-    return await applyTemplate({
-      directory: ".",
-      help: false,
-      mode: "transition",
-      offline: true,
-      skipFiles: false,
-      skipRequests: true,
-      skipScripts: false,
-    });
-  } catch (error) {
-    return reportError(error);
-  }
-}
-
-/**
- * Bin entry for `vp create` and `vite-plus-base-template`.
- * Setup is the default. `--mode transition` uses {@link runVitePlusBaseTransition}'s runner.
- */
-export async function runVitePlusBaseTemplate(args = process.argv.slice(2)): Promise<number> {
-  try {
-    const invocation = readInvocation(args);
-
-    if (invocation.help || (invocation.mode === "setup" && isInteractive())) {
-      if (!process.argv.some((arg) => arg === "--mode" || arg.startsWith("--mode="))) {
-        process.argv.push("--mode", "setup");
-      }
-
-      return await runTemplateCLI(template);
-    }
-
-    return await applyTemplate(invocation);
-  } catch (error) {
-    return reportError(error);
-  }
-}
-
-async function applyTemplate(invocation: TemplateInvocation): Promise<number> {
-  const { directory } = invocation;
-  const files = await intakeForTransition(directory);
-  const system = createSystemContext({ directory, offline: invocation.offline });
-  const prepared = await prepareOptions(template, {
-    ...system,
-    directory,
-    existing: {
-      directory,
-      ...(invocation.preset ? { preset: invocation.preset } : {}),
-    },
-    files,
-    offline: invocation.offline,
-  });
-  const options = {
-    ...prepared,
-    preset:
-      typeof prepared.preset === "string" && prepared.preset.length > 0
-        ? prepared.preset
-        : (invocation.preset ?? "default"),
-  };
-
-  if (invocation.mode === "transition") {
     const require = createRequire(import.meta.url);
     const templatePackageData = JSON.parse(
       await readFile(require.resolve("@jaykingson/vite-plus-base/package.json"), "utf8"),
@@ -175,25 +102,40 @@ async function applyTemplate(invocation: TemplateInvocation): Promise<number> {
     console.log(
       `Running ${templatePackageData.name}@${templatePackageData.version} in transition mode`,
     );
+    await runBingo(directory, { mode: "transition", skipScripts });
+    return 0;
+  } catch (error) {
+    return reportError(error);
   }
+}
 
-  const creation = await runTemplate(template, {
-    ...system,
-    directory,
-    files,
-    mode: invocation.mode,
-    offline: invocation.offline,
-    options,
-    skips: {
-      requests: invocation.skipRequests,
-      ...(invocation.skipFiles ? { files: true } : {}),
-      ...(invocation.skipScripts ? { scripts: true } : {}),
-    },
-  });
+/**
+ * Bin entry for `vp create` and `vite-plus-base-template`.
+ * Setup and transition both call {@link runBingo}: the default preset plus
+ * `bingo.plugins`, then `.vite-plus-base/manifest.json`.
+ */
+export async function runVitePlusBaseTemplate(args = process.argv.slice(2)): Promise<number> {
+  try {
+    const invocation = readInvocation(args);
 
-  for (const suggestion of creation.suggestions ?? []) {
-    console.log(suggestion);
+    if (invocation.help) {
+      if (!process.argv.some((arg) => arg === "--mode" || arg.startsWith("--mode="))) {
+        process.argv.push("--mode", "setup");
+      }
+
+      return await runTemplateCLI(template);
+    }
+
+    if (invocation.mode === "transition") {
+      return await runVitePlusBaseTransition(invocation.directory, invocation.skipScripts);
+    }
+
+    await runBingo(invocation.directory, {
+      mode: "setup",
+      skipScripts: invocation.skipScripts,
+    });
+    return 0;
+  } catch (error) {
+    return reportError(error);
   }
-
-  return 0;
 }

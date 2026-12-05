@@ -40,7 +40,7 @@ vp create @jaykingson/vite-plus-base
 vp run bingo
 ```
 
-`vp run bingo` runs `vite-plus-base-bingo` in transition mode. The create package's bin accepts the same `--mode transition`. When Vite+ releases `vp create <template> --transition`, `vp create @jaykingson/vite-plus-base --transition` can replace `vp run bingo`.
+`vp run bingo` runs `vite-plus-base-bingo` in transition mode. The create package's bin calls that same `runBingo` runner. `--mode setup` is the default for a new repository, and `--mode transition` matches `vp run bingo`, including `bingo.plugins` and `.vite-plus-base/manifest.json`. When Vite+ releases `vp create <template> --transition`, `vp create @jaykingson/vite-plus-base --transition` can replace `vp run bingo`.
 
 `defineWorkspaceConfig` registers a `bingo` task that runs `vite-plus-base-bingo` (transition mode) and then `vp check --fix`. Transition refreshes the `tsrs` pin and `docs/agents/typescript.md`. An existing `AGENTS.md` is left in place; new setups include a TypeScript subsection that points at that doc.
 

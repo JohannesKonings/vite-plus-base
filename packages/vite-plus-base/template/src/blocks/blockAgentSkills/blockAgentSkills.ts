@@ -141,7 +141,7 @@ function blockAgentSkillsCreation({
           "dependency-cruiser was added to devDependencies.",
           "Matt Pocock agent skills were installed under .agents/skills/.",
           "GitHub issue tracker setup was written to docs/agents/.",
-          "Run dependency analysis: pnpm exec depcruise src",
+          "Run dependency analysis: vp exec depcruise src",
         ]
       : [
           "devDependencies were refreshed from @jaykingson/vite-plus-base.",

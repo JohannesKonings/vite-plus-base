@@ -19,7 +19,14 @@ import {
   type ListedBlock,
 } from "./merge-plugins.ts";
 
+export type BingoRunMode = "setup" | "transition";
+
 export type RunBingoOptions = {
+  /**
+   * Setup writes first-time files. Transition re-applies the preset.
+   * `vp run bingo` uses transition.
+   */
+  mode?: BingoRunMode;
   /** Skip `vp install` and other block scripts. The CLI runs them. */
   skipScripts?: boolean;
 };
@@ -93,7 +100,7 @@ export async function runBingo(
   for (const { scope, blocks } of planned) {
     const existing = await readPackageJson(scope.directory);
     manifest.push(...manifestEntries(scope, blocks, existing, previous));
-    await produceScope(scope, blocks, options.skipScripts === true);
+    await produceScope(scope, blocks, options.mode ?? "transition", options.skipScripts === true);
   }
 
   manifest.sort(compareManifest);
@@ -108,6 +115,7 @@ export async function runBingo(
 async function produceScope(
   scope: Scope,
   blocks: ListedBlock[],
+  mode: BingoRunMode,
   skipScripts: boolean,
 ): Promise<void> {
   const files = await intakeForTransition(scope.directory);
@@ -128,7 +136,7 @@ async function produceScope(
   });
   const creation = producePreset(preset, {
     files: files as never,
-    mode: "transition",
+    mode,
     offline: true,
     options: prepared as never,
     refinements: scope.includeBase

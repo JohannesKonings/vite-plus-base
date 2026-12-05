@@ -11,6 +11,7 @@ import { defineApplicationConfig, defineLibraryConfig } from "../src/index.ts";
 import { getPackageDependency } from "../template/src/data/packageData.ts";
 import { mergePluginBlocks } from "../template/src/plugins/merge-plugins.ts";
 import { runBingo } from "../template/src/plugins/run-bingo.ts";
+import { runVitePlusBaseTemplate } from "../template/run.ts";
 
 const repoPluginPath = fileURLToPath(new URL("./fixtures/repo-plugin.ts", import.meta.url));
 const webPluginPath = fileURLToPath(new URL("./fixtures/web-plugin.ts", import.meta.url));
@@ -195,6 +196,90 @@ export default defineWorkspaceConfig({
     }
   }, 60_000);
 });
+
+it("runs setup and transition through the same composed preset and writes the manifest", async () => {
+  const setupRoot = await mkdtemp(path.join(tmpdir(), "vite-plus-base-create-setup-"));
+  const transitionRoot = await mkdtemp(path.join(tmpdir(), "vite-plus-base-create-transition-"));
+
+  try {
+    await writePluginRoot(setupRoot);
+    await writePluginRoot(transitionRoot);
+
+    expect(
+      await runVitePlusBaseTemplate([
+        "--mode",
+        "setup",
+        "--directory",
+        setupRoot,
+        "--skip-scripts",
+      ]),
+    ).toBe(0);
+    expect(
+      await runVitePlusBaseTemplate([
+        "--mode",
+        "transition",
+        "--directory",
+        transitionRoot,
+        "--skip-scripts",
+      ]),
+    ).toBe(0);
+
+    expect(await readFile(path.join(setupRoot, "repo-note.txt"), "utf8")).toBe("later\n");
+    expect(await readFile(path.join(transitionRoot, "repo-note.txt"), "utf8")).toBe("later\n");
+    expect(await readFile(path.join(setupRoot, ".dependency-cruiser.cjs"), "utf8")).toContain(
+      "dependency-cruiser/configs/recommended",
+    );
+    await expect(
+      readFile(path.join(transitionRoot, ".dependency-cruiser.cjs"), "utf8"),
+    ).rejects.toThrow();
+
+    for (const root of [setupRoot, transitionRoot]) {
+      const manifest = JSON.parse(
+        await readFile(path.join(root, ".vite-plus-base/manifest.json"), "utf8"),
+      ) as {
+        version: number;
+        dependencies: Array<{ name: string; plugin: string; status: string }>;
+      };
+      expect(manifest.version).toBe(1);
+      expect(manifest.dependencies).toContainEqual(
+        expect.objectContaining({
+          name: "repo-tool",
+          plugin: "repo-plugin",
+          status: "added",
+        }),
+      );
+      expect(manifest.dependencies).toContainEqual(
+        expect.objectContaining({
+          name: "tsrs",
+          plugin: "@jaykingson/vite-plus-base",
+        }),
+      );
+    }
+  } finally {
+    await rm(setupRoot, { recursive: true, force: true });
+    await rm(transitionRoot, { recursive: true, force: true });
+  }
+}, 120_000);
+
+async function writePluginRoot(root: string): Promise<void> {
+  await writeFile(
+    path.join(root, "package.json"),
+    `${JSON.stringify({ name: "fixture", private: true }, null, 2)}\n`,
+  );
+  await writeFile(
+    path.join(root, "vite.config.ts"),
+    `import { defineWorkspaceConfig } from ${JSON.stringify(defineWorkspacePath)};
+import { repoPlugin } from ${JSON.stringify(repoPluginPath)};
+
+export default defineWorkspaceConfig({
+  bingo: {
+    blockPackageJson: { name: "fixture" },
+    plugins: [repoPlugin()],
+  },
+});
+`,
+  );
+}
 
 async function writeFixture(root: string): Promise<void> {
   await mkdir(path.join(root, "apps/web"), { recursive: true });
