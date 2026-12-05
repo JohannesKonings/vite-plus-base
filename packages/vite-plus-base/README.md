@@ -16,6 +16,8 @@ This package ships a [Bingo Stratum](https://www.create.bingo/engines/stratum/co
 
 The default preset runs these blocks: Package JSON, Git Hooks, Renovate, Agent Skills, GitHub Actions CI, TypeScript, Vite DevTools, VS Code, and Remove Files.
 
+**TypeScript** peers `tsrs` at the exact build this package tests with (the workspace catalog entry) and keeps that build in devDependencies. It is a peer, resolved at the consumer root: `vp check` and VS Code `js/ts.tsdk.path` (`./node_modules/tsrs/tsdk`) both load `./node_modules/tsrs`. `vp run bingo` writes the pin into root `devDependencies`, or into the pnpm catalog when the root already uses `catalog:`. It removes a direct `typescript` dependency. The block also writes `docs/agents/typescript.md`. The VS Code block sets `js/ts.tsdk.path`.
+
 **Vite DevTools** is on by default for every `defineWorkspaceConfig` workspace. `@vitejs/devtools`, `@vitejs/devtools-rolldown`, `@vitejs/devtools-vite`, `@vitejs/devtools-vitest`, `@vitejs/devtools-vite-task`, and `@vitejs/devtools-oxc` are dependencies of this package, resolved from the preset rather than the consumer root. The plugin applies to the dev server (`embeddedVisibility: "passive"`). Rolldown may also run during build, and only when `VITE_DEVTOOLS_ROLLDOWN=true`, so a normal `vp build` is unchanged. The block writes `docs/agents/devtools.md` and does not edit `package.json` or `vite.config.ts`. Open the panels with:
 
 ```bash
@@ -39,7 +41,7 @@ pnpm update @jaykingson/vite-plus-base
 vp run bingo
 ```
 
-`defineWorkspaceConfig` registers a `bingo` task that runs `vite-plus-base-bingo` (transition mode) and then `vp check --fix`.
+`defineWorkspaceConfig` registers a `bingo` task that runs `vite-plus-base-bingo` (transition mode) and then `vp check --fix`. Transition refreshes the `tsrs` pin and `docs/agents/typescript.md`. An existing `AGENTS.md` is left in place; new setups include a TypeScript subsection that points at that doc.
 
 Without a local install:
 

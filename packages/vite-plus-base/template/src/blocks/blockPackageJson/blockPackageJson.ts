@@ -6,7 +6,11 @@ import { detectWorkspaceShape, type WorkspaceShape } from "../intake/detectWorks
 import { intakeFile } from "../intake/intakeFile.ts";
 import { intakeFileAsJson } from "../intake/intakeFileAsJson.ts";
 import { intakeWorkspaceBingo } from "../intake/intakeWorkspaceBingo.ts";
-import { formatMinimalPnpmWorkspaceYaml, mergePnpmWorkspaceYaml } from "./pnpm-workspace.ts";
+import {
+  applyCatalogPins,
+  formatMinimalPnpmWorkspaceYaml,
+  mergePnpmWorkspaceYaml,
+} from "./pnpm-workspace.ts";
 import {
   defaultDevEngines,
   defaultEngines,
@@ -17,12 +21,72 @@ import {
 const packageJsonProperties = blockPackageJsonConfigSchema
   .partial()
   .extend({
+    catalogPins: z
+      .array(
+        z.object({
+          catalog: z.string(),
+          create: z.boolean(),
+          name: z.string(),
+          version: z.string(),
+        }),
+      )
+      .optional(),
     devDependencies: z.record(z.string(), z.string()).optional(),
     existingPackage: z.record(z.string(), z.unknown()).optional(),
     existingPnpmWorkspace: z.string().optional(),
+    removeDependencies: z.array(z.string()).optional(),
     workspaceShape: z.enum(["single-package", "package-workspace"]).optional(),
   })
   .default({});
+
+const DEPENDENCY_FIELDS = ["dependencies", "devDependencies", "optionalDependencies"] as const;
+
+function omitDependencyNames(manifest: Record<string, unknown>, names: string[]) {
+  if (names.length === 0) {
+    return manifest;
+  }
+
+  const next = { ...manifest };
+  for (const field of DEPENDENCY_FIELDS) {
+    const value = next[field];
+    if (!value || typeof value !== "object" || Array.isArray(value)) {
+      continue;
+    }
+
+    const dependencies = { ...(value as Record<string, string>) };
+    let changed = false;
+    for (const name of names) {
+      if (name in dependencies) {
+        delete dependencies[name];
+        changed = true;
+      }
+    }
+
+    if (!changed) {
+      continue;
+    }
+
+    if (Object.keys(dependencies).length === 0) {
+      delete next[field];
+    } else {
+      next[field] = dependencies;
+    }
+  }
+
+  return next;
+}
+
+function omitRecord(record: Record<string, string> | undefined, names: string[]) {
+  if (!record || names.length === 0) {
+    return record;
+  }
+
+  const next = { ...record };
+  for (const name of names) {
+    delete next[name];
+  }
+  return next;
+}
 
 function createPnpmWorkspaceYaml(workspaceShape: WorkspaceShape, existingPnpmWorkspace?: string) {
   if (workspaceShape === "package-workspace" && existingPnpmWorkspace) {
@@ -59,14 +123,18 @@ export const blockPackageJson = base.createBlock({
     };
   },
   produce({ props, options }) {
-    const existingPackage =
-      (props.properties.existingPackage as Record<string, unknown> | undefined) ??
-      options.packageData;
-    const packageData = { ...existingPackage };
+    const removeDependencies = props.properties.removeDependencies ?? [];
+    const existingPackage = omitDependencyNames(
+      {
+        ...((props.properties.existingPackage as Record<string, unknown> | undefined) ??
+          options.packageData),
+      },
+      removeDependencies,
+    );
     const name = props.properties.name ?? options.name;
     const devDependencies = mergeDevDependencies(
-      packageData.devDependencies as Record<string, string> | undefined,
-      props.properties.devDependencies,
+      existingPackage.devDependencies as Record<string, string> | undefined,
+      omitRecord(props.properties.devDependencies, removeDependencies),
     );
 
     const workspaceShape = props.properties.workspaceShape ?? "single-package";
@@ -74,13 +142,16 @@ export const blockPackageJson = base.createBlock({
 
     return {
       files: {
-        "package.json": formatPackageJson(packageData, {
+        "package.json": formatPackageJson(existingPackage, {
           name,
           devDependencies,
           devEngines: defaultDevEngines,
           engines: defaultEngines,
         }),
-        "pnpm-workspace.yaml": createPnpmWorkspaceYaml(workspaceShape, existingPnpmWorkspace),
+        "pnpm-workspace.yaml": applyCatalogPins(
+          createPnpmWorkspaceYaml(workspaceShape, existingPnpmWorkspace),
+          props.properties.catalogPins,
+        ),
       },
       scripts: [{ phase: 0, commands: ["vp install"] }],
     };

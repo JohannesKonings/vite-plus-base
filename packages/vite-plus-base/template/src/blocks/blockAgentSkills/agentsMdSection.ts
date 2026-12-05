@@ -1,5 +1,5 @@
 const AGENT_SKILLS_HEADER = "## Agent skills";
-const CANONICAL_SUBSECTIONS = ["Issue tracker", "Triage labels", "Domain docs"];
+const CANONICAL_SUBSECTIONS = ["Issue tracker", "Triage labels", "Domain docs", "TypeScript"];
 
 function canonicalSubsection(title: string, multiContext: boolean) {
   const domainSummary = multiContext
@@ -21,6 +21,11 @@ Canonical triage labels: \`needs-triage\`, \`needs-info\`, \`ready-for-agent\`, 
       return `### Domain docs
 
 ${domainSummary} See \`docs/agents/domain.md\`.
+`;
+    case "TypeScript":
+      return `### TypeScript
+
+Type-check with \`vp check\` (\`tsrs\`). \`@jaykingson/vite-plus-base\` owns the \`tsrs\` version. \`vp run bingo\` writes it into root devDependencies or the pnpm catalog. See \`docs/agents/typescript.md\`.
 `;
     default:
       return "";
