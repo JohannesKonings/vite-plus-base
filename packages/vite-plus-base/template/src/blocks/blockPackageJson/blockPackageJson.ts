@@ -8,6 +8,7 @@ import { intakeFileAsJson } from "../intake/intakeFileAsJson.ts";
 import { intakeWorkspaceBingo } from "../intake/intakeWorkspaceBingo.ts";
 import { formatMinimalPnpmWorkspaceYaml, mergePnpmWorkspaceYaml } from "./pnpm-workspace.ts";
 import {
+  applyDeclaredDevDependencies,
   defaultDevEngines,
   defaultEngines,
   formatPackageJson,
@@ -19,6 +20,7 @@ const packageJsonProperties = blockPackageJsonConfigSchema
   .extend({
     devDependencies: z.record(z.string(), z.string()).optional(),
     existingPackage: z.record(z.string(), z.unknown()).optional(),
+    packageOnly: z.boolean().optional(),
     existingPnpmWorkspace: z.string().optional(),
     workspaceShape: z.enum(["single-package", "package-workspace"]).optional(),
   })
@@ -64,10 +66,23 @@ export const blockPackageJson = base.createBlock({
       options.packageData;
     const packageData = { ...existingPackage };
     const name = props.properties.name ?? options.name;
+    const ownedNames = new Set<string>([
+      ...Object.keys((packageData.dependencies as Record<string, string> | undefined) ?? {}),
+      ...Object.keys((packageData.devDependencies as Record<string, string> | undefined) ?? {}),
+    ]);
     const devDependencies = mergeDevDependencies(
       packageData.devDependencies as Record<string, string> | undefined,
       props.properties.devDependencies,
+      ownedNames,
     );
+
+    if (props.properties.packageOnly) {
+      return {
+        files: {
+          "package.json": applyDeclaredDevDependencies(packageData, devDependencies),
+        },
+      };
+    }
 
     const workspaceShape = props.properties.workspaceShape ?? "single-package";
     const existingPnpmWorkspace = props.properties.existingPnpmWorkspace;

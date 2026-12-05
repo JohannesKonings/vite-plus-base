@@ -23,6 +23,7 @@ export default defineLibraryConfig({
   pack: {
     entry: {
       index: "src/index.ts",
+      bingo: "src/bingo.ts",
       "template/bin/bingo": "template/bin/bingo.ts",
       "template/bin/index": "template/bin/index.ts",
     },

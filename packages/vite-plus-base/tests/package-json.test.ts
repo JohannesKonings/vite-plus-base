@@ -19,6 +19,19 @@ describe("package-json helpers", () => {
     );
   });
 
+  it("keeps an existing specifier and does not copy a dependency into devDependencies", () => {
+    expect(
+      mergeDevDependencies(
+        { vite: "catalog:" },
+        { vite: "^8.0.0", "repo-tool": "^1.0.0" },
+        new Set(["vite", "webapp-kit"]),
+      ),
+    ).toEqual({
+      vite: "catalog:",
+      "repo-tool": "^1.0.0",
+    });
+  });
+
   it("adds default devEngines and engines when missing", () => {
     expect(mergeDevEngines(undefined)).toEqual(defaultDevEngines);
     expect(mergeEngines(undefined)).toEqual(defaultEngines);

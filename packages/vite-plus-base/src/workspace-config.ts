@@ -52,8 +52,48 @@ export const bingoConfigSchema: z.ZodObject<{
 export type BlockPackageJsonConfig = z.infer<typeof blockPackageJsonConfigSchema>;
 export type BlockAgentSkillsConfig = z.infer<typeof blockAgentSkillsConfigSchema>;
 export type BlockGitHubActionsCIConfig = z.infer<typeof blockGitHubActionsCIConfigSchema>;
-export type BingoConfig = z.infer<typeof bingoConfigSchema>;
 export type GlossaryMapEntry = z.infer<typeof glossaryMapEntrySchema>;
+
+/**
+ * A block, a preset, or a nested array of those. Falsy entries are skipped,
+ * matching Vite's `plugins` option. Kept as `unknown` so a toolbox can pass
+ * the Stratum block it created with `base.createBlock`.
+ */
+export type BingoPlugin = unknown;
+
+export type BingoBlock = {
+  about?: { name?: string };
+  produce?: (context: { options: object; props: object }) => BingoCreation | undefined;
+  transition?: (context: { options: object; props: object }) => BingoCreation | undefined;
+};
+
+export type BingoPreset = {
+  about?: { name?: string };
+  blocks: BingoBlock[];
+};
+
+export type BingoCreation = {
+  extensions?: Array<{
+    block?: BingoBlock;
+    props?: { properties?: { devDependencies?: Record<string, string> } };
+  }>;
+  files?: Record<string, unknown>;
+};
+
+export type BingoExclude = string | object;
+
+export type BingoPluginFields = {
+  plugins?: BingoPlugin;
+  exclude?: BingoExclude[];
+};
+
+export type BingoConfig = z.infer<typeof bingoConfigSchema> & BingoPluginFields;
+
+export type PackageBingoConfig = BingoPluginFields;
+
+export type PackageConfig = ViteUserConfig & {
+  bingo?: PackageBingoConfig;
+};
 
 export type WorkspaceConfig = ViteUserConfig & {
   bingo: BingoConfig;

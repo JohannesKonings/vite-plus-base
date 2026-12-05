@@ -1,18 +1,24 @@
 # Bingo plugins
 
-Design only. `vp run bingo` does not load these plugins yet. Do not add a `vitePlusBase.blocks` marker and do not scan dependencies.
+`vp run bingo` loads `bingo.plugins`. Any library can export a block plugin. vite-plus-base does not depend on a particular toolbox, and it does not scan dependencies. Do not add a `vitePlusBase.blocks` marker.
 
-![Bingo plugins: config levels, one bingo run, and the DevTools dock](bingo-plugins.png)
+![Bingo plugins: base repo settings combined with any block plugin lib](bingo-plugins.png)
 
 Source: `docs/design/bingo-plugins.architecture.json`. The same drawing is `docs/design/bingo-plugins.svg`.
 
-A toolbox ships one npm package, for example `example-toolbox`. Blocks live in that package, one folder per block, authored like create-typescript-app's `blockESLintPlugin.ts`. The package exports each block and one preset that collects them, from a subpath:
+vite-plus-base holds the general repo settings: lint, fmt, TypeScript, CI, Renovate, hooks, and skills. A plugin lib holds domain deps, tasks, and files. Two sketches, not product names:
+
+- `block plugin lib (e.g. CDK)` exports CDK deps, tasks, and files.
+- `block plugin lib (e.g. webapp provider)` exports webapp deps, tasks, and files.
+
+`vp run bingo` combines those blocks with the base blocks. A lib ships one npm package. Blocks live in that package, one folder per block, authored like create-typescript-app's `blockESLintPlugin.ts`. The package exports each block and one preset from a subpath:
 
 ```ts
-import { exampleToolbox, blockExampleTool } from "example-toolbox/bingo-blocks";
+import { cdkBlocks, blockCdkApp } from "block-plugin-lib-cdk/bingo-blocks";
+import { webappBlocks, blockWebapp } from "block-plugin-lib-webapp/bingo-blocks";
 ```
 
-`example-toolbox/bingo-blocks` is the export the consumer imports. The preset is a function, `exampleToolbox()`, so it can take options the way a Vite plugin does.
+Each preset is a function, `cdkBlocks()` or `webappBlocks()`, so it can take options the way a Vite plugin does.
 
 ## Config levels
 
@@ -28,21 +34,32 @@ There is no `definePackageConfig`. Do not use `defineProject` (that name is Vite
 All four accept `bingo.plugins`. `defineWorkspaceConfig` keeps the `bingo` fields it already parses (`blockPackageJson`, `blockAgentSkills`, `blockGitHubActionsCI`).
 
 ```ts
+// vite.config.ts (workspace)
+export default defineWorkspaceConfig({
+  bingo: {
+    blockPackageJson: { name: "repo" },
+    plugins: [cdkBlocks(), webappBlocks()],
+  },
+});
+
 // apps/web/vite.config.ts
 export default defineApplicationConfig({
-  bingo: {
-    plugins: [exampleToolbox()],
-  },
+  bingo: { plugins: [webappBlocks()] },
+});
+
+// packages/lib/vite.config.ts
+export default defineLibraryConfig({
+  bingo: { plugins: [cdkBlocks()] },
 });
 ```
 
-Workspace plugins write root files only. A plugin listed on a package config writes only into that package. `example-tool` in `apps/web/vite.config.ts` updates that app's `package.json`, not the root and not a sibling app.
+Workspace plugins write root files only. A plugin listed on a package config writes only into that package. A CDK block in `packages/lib/vite.config.ts` updates that library, not the root and not `apps/web`.
 
 ## Plugins shape
 
 `bingo.plugins` is one plugin or an array, nested arrays allowed, the same shape as Vite's `plugins`. Falsy entries are skipped.
 
-A plugin is a Stratum block, a Stratum preset, or a call that returns one (`exampleToolbox({ flags: ["dev"] })`, `blockExampleTool()`). Options are arguments to that function. The first slice has no `[plugin, options]` tuple.
+A plugin is a Stratum block, a Stratum preset, or a call that returns one (`cdkBlocks({ accounts: ["dev"] })`, `blockWebapp()`). Options are arguments to that function. The first slice has no `[plugin, options]` tuple.
 
 Merge order for one `vp run bingo` run:
 
@@ -54,8 +71,8 @@ Merge order for one `vp run bingo` run:
 
 ```ts
 bingo: {
-  plugins: [exampleToolbox()],
-  exclude: [blockExampleTool],
+  plugins: [cdkBlocks(), webappBlocks()],
+  exclude: [blockWebapp],
 }
 ```
 
@@ -67,7 +84,7 @@ Today the runner regex-parses `defineWorkspaceConfig({ bingo })` in the root `vi
 
 Vite+ evaluates one `vite.config.ts` when a command runs in that directory (`loadConfigFromFile`, bundler by default). `vp check` from the root does not load nested configs. Evaluating a config runs its imports and plugin factories. `defineWorkspaceConfig` builds the DevTools plugin there. `resolveConfig` is a second step and is what starts a command's real pipeline.
 
-`vp run bingo` stays one root run. It reads the workspace globs, bundle-imports the root config and each package config that exists, and reads `bingo` from the exported object. It does not call `resolveConfig` and it does not start a dev server. Cost is one config bundle per `vite.config.ts`, once per run. Side effect: those modules evaluate. A config that throws fails the run and names the file. There is no regex fallback.
+`vp run bingo` stays one root run. It reads the workspace globs, imports the root config and each package config that exists in this process, and reads `bingo` from the symbol on the exported object. It does not call `resolveConfig` and it does not start a dev server. Importing in-process keeps each block the same object the plugin created, so a `blockPackageJson` extension still reaches the base block. A bundled copy would not. A config that throws fails the run and names the file. There is no regex fallback for plugins. The regex intake remains for `blockPackageJson` and the other base options.
 
 The helpers strip `bingo` before the object reaches Vite, and stash it on a non-enumerable symbol so this loader can still see it. `vp dev` and `vp pack` keep today's behavior. A package config must not import the root config. That would run workspace plugins twice and construct DevTools again.
 
@@ -86,12 +103,12 @@ Decided. A block declares that a dependency is used, with a range. The specifier
   "version": 1,
   "dependencies": [
     {
-      "name": "example-tool",
+      "name": "webapp-kit",
       "range": "^1.0.0",
       "level": "package",
       "package": "apps/web",
-      "plugin": "example-toolbox",
-      "block": "example-tool",
+      "plugin": "block plugin lib (e.g. webapp provider)",
+      "block": "webapp",
       "status": "added"
     }
   ]
@@ -110,9 +127,9 @@ First release of this design, and not before it is approved:
 - Optional `bingo.plugins` and `bingo.exclude` on `defineWorkspaceConfig`, `defineConfig`, `defineLibraryConfig`, and `defineApplicationConfig`.
 - `@jaykingson/vite-plus-base/bingo` exports `base` and `blockPackageJson`. Toolbox code imports that subpath so the runner and the toolbox share one `blockPackageJson`.
 
-That is a public API change. Adding `defineApplicationConfig` and the optional fields is compatible with existing configs. The `./bingo` export is new and has to stay stable once published.
+That is a public API change. Adding `defineApplicationConfig` and the optional fields is compatible with existing configs. The `./bingo` export has to stay stable once published.
 
-Peer dependency for a toolbox: `@jaykingson/vite-plus-base` at `>=` the release that ships this API. Recommendation: that release is `0.1.0`, not a patch. The commitments for that version are the plugins shape, the existing-wins rule, manifest version 1, and `base.createBlock` / `base.createPreset` / `blockPackageJson({ properties: { devDependencies } })`. A later break to those gets a changelog note. This design PR does not bump the package version.
+Peer dependency for a plugin lib: `@jaykingson/vite-plus-base` at `>=` the release that ships this API. Johannes still decides whether that release is `0.1.0`. This implementation bumps the patch. The commitments for a `0.1.0` would be the plugins shape, the existing-wins rule, manifest version 1, and `base.createBlock` / `base.createPreset` / `blockPackageJson({ properties: { devDependencies } })`.
 
 ## Testing
 
@@ -122,17 +139,18 @@ An integration fixture is a small directory whose package `vite.config.ts` lists
 
 ## Rollout
 
-1. Approve this design.
-2. Release the base package with the API above.
-3. Publish the toolbox as one package, with a `bingo-blocks` subpath.
-4. Point the toolbox's own apps at that subpath. They already depend on the toolbox with `workspace:*`. The import is the same one an external repo uses.
-5. External consumers depend on the published package and list the preset in the app config.
+1. Release the base package with the API above.
+2. Publish a plugin lib as one package, with a `bingo-blocks` subpath.
+3. Point that lib's own apps and libraries at that subpath. They already depend on it with `workspace:*`. The import is the same one an external repo uses.
+4. External consumers depend on the published package and list the preset in the workspace, application, or library config.
 
-## Open questions
+## Decisions
 
-1. Workspace plugins stay at the root in the first slice. They do not fan out into every package. A package opts in by importing the preset. [Issue #44](https://github.com/JohannesKonings/vite-plus-base/pull/44) is still the workspace escape hatch. Confirm that a package `exclude` does not cancel a root write.
-2. #44 recommended string ids, plus `blockGitHubActionsCI.extraSteps`. This design uses `exclude` of a block or an `about.name`, and leaves `extraSteps` in #44. Confirm both, or keep #44's string-only exclude until a consumer imports base blocks.
-3. A second block with the same `about.name`: later props win when the declared ranges match, and mismatched ranges throw. Confirm that override rule.
-4. Ship the API as `0.1.0`. Confirm the minor bump.
-5. Stash `bingo` on a symbol so Vite never sees it. Confirm that, against leaving an enumerable `bingo` key and ignoring it in Vite commands.
-6. The branch has an `enforcedDevDependencies` override. Leave it out of the first API. Confirm.
+These were the open questions. The implementation uses the recommended answers:
+
+1. Workspace plugins write root files only. They do not fan out. A package `exclude` does not cancel a root write. [Issue #44](https://github.com/JohannesKonings/vite-plus-base/pull/44) stays the workspace escape hatch.
+2. `exclude` accepts a block or its `about.name`, which lines up with #44's string ids. `extraSteps` stays in #44.
+3. A later block with the same `about.name` replaces the earlier one when the declared ranges match. Different ranges for one name throw, and the message names both blocks.
+4. `0.1.0` is still Johannes's call. This change ships as a patch.
+5. The helpers stash `bingo` on a symbol. Vite does not see it.
+6. `enforcedDevDependencies` stays out of this API.

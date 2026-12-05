@@ -9,8 +9,9 @@
     "legend": {
       "entries": {
         "backend": { "label": "Config helper" },
-        "external": { "label": "Toolbox package" },
-        "cloud": { "label": "Run step" },
+        "external": { "label": "Block plugin lib" },
+        "cloud": { "label": "Base repo settings" },
+        "messagebus": { "label": "Run step" },
         "database": { "label": "Generated artifact" },
         "frontend": { "label": "DevTools dock" }
       }
@@ -19,10 +20,22 @@
   "layout": { "mode": "auto" },
   "components": [
     {
-      "id": "toolbox",
+      "id": "base",
+      "type": "cloud",
+      "label": "vite-plus-base",
+      "sublabel": "lint, fmt, TS, CI, Renovate, hooks, skills"
+    },
+    {
+      "id": "cdk",
       "type": "external",
-      "label": "example-toolbox",
-      "sublabel": "blocks and a preset"
+      "label": "block plugin lib (e.g. CDK)",
+      "sublabel": "CDK deps, tasks, files"
+    },
+    {
+      "id": "web",
+      "type": "external",
+      "label": "block plugin lib (e.g. webapp provider)",
+      "sublabel": "webapp deps, tasks, files"
     },
     {
       "id": "workspace",
@@ -31,10 +44,10 @@
       "sublabel": "root, repo-wide files"
     },
     {
-      "id": "generic",
+      "id": "application",
       "type": "backend",
-      "label": "defineConfig",
-      "sublabel": "generic package"
+      "label": "defineApplicationConfig",
+      "sublabel": "app defaults, no publish"
     },
     {
       "id": "library",
@@ -43,22 +56,16 @@
       "sublabel": "pack, exports, publish"
     },
     {
-      "id": "application",
-      "type": "backend",
-      "label": "defineApplicationConfig",
-      "sublabel": "app defaults, no publish"
-    },
-    {
       "id": "bingo",
-      "type": "cloud",
+      "type": "messagebus",
       "label": "vp run bingo",
       "sublabel": "one root run"
     },
     {
       "id": "merge",
-      "type": "cloud",
-      "label": "Merge presets",
-      "sublabel": "base, then plugins"
+      "type": "messagebus",
+      "label": "Combine blocks",
+      "sublabel": "base plus every plugin"
     },
     {
       "id": "files",
@@ -82,96 +89,55 @@
   "boundaries": [
     {
       "kind": "region",
-      "label": "Config levels",
-      "wraps": ["workspace", "generic", "library", "application"]
+      "label": "Any lib can plug in",
+      "wraps": ["cdk", "web"]
     },
     {
       "kind": "region",
-      "label": "Single bingo run",
-      "wraps": ["bingo", "merge"]
+      "label": "Workspace and package configs",
+      "wraps": ["workspace", "application", "library"]
     }
   ],
   "connections": [
     {
-      "id": "library-defaults",
-      "from": "library",
-      "to": "generic",
-      "label": "library defaults"
-    },
-    {
-      "id": "app-defaults",
-      "from": "application",
-      "to": "generic",
-      "label": "app defaults"
-    },
-    {
-      "id": "plugins-root",
-      "from": "toolbox",
+      "id": "cdk-root",
+      "from": "cdk",
       "to": "workspace",
-      "label": "list plugins",
+      "label": "list at workspace",
       "variant": "emphasis"
     },
+    { "id": "web-root", "from": "web", "to": "workspace", "label": "list at workspace" },
+    { "id": "cdk-lib", "from": "cdk", "to": "library", "label": "list at library" },
+    { "id": "web-app", "from": "web", "to": "application", "label": "list at application" },
     {
-      "id": "plugins-package",
-      "from": "toolbox",
-      "to": "generic",
-      "label": "list plugins"
-    },
-    {
-      "id": "load-root",
-      "from": "workspace",
-      "to": "bingo",
-      "label": "root config"
-    },
-    {
-      "id": "load-packages",
-      "from": "generic",
-      "to": "bingo",
-      "label": "package configs"
-    },
-    {
-      "id": "run-merge",
-      "from": "bingo",
+      "id": "base-merge",
+      "from": "base",
       "to": "merge",
-      "label": "load vite.config.ts"
+      "label": "general repo blocks",
+      "variant": "emphasis"
     },
+    { "id": "root-load", "from": "workspace", "to": "bingo", "label": "root config" },
+    { "id": "app-load", "from": "application", "to": "bingo", "label": "package config" },
+    { "id": "lib-load", "from": "library", "to": "bingo", "label": "package config" },
+    { "id": "run-merge", "from": "bingo", "to": "merge", "label": "load vite.config.ts" },
     {
       "id": "write-files",
       "from": "merge",
       "to": "files",
-      "label": "write files",
+      "label": "write combined files",
       "variant": "emphasis"
     },
-    {
-      "id": "write-manifest",
-      "from": "merge",
-      "to": "manifest",
-      "label": "record owners"
-    },
-    {
-      "id": "read-dock",
-      "from": "manifest",
-      "to": "dock",
-      "label": "read"
-    }
+    { "id": "write-manifest", "from": "merge", "to": "manifest", "label": "record owners" },
+    { "id": "read-dock", "from": "manifest", "to": "dock", "label": "read" }
   ],
   "cards": [
     {
       "dot": "cyan",
-      "title": "Merge order",
+      "title": "Combined",
       "items": [
-        "Base preset, then workspace plugins, then that package's plugins",
-        "exclude runs last and can drop one block",
-        "Two different ranges for one name throw"
-      ]
-    },
-    {
-      "dot": "emerald",
-      "title": "Where a write lands",
-      "items": [
-        "A workspace plugin writes root files",
-        "A package plugin writes only that package",
-        "An existing specifier wins; a missing name is added"
+        "Base blocks are the general repo settings",
+        "Plugin blocks add domain deps, tasks, and files",
+        "One run writes both"
       ]
     }
   ]
