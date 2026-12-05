@@ -109,6 +109,10 @@ describe("@jaykingson/vite-plus-base", () => {
           command: ["vp exec vite-plus-base-bingo", "vp check --fix"],
           cache: false,
         },
+        devtools: {
+          command: "vp dev .",
+          cache: false,
+        },
       },
     });
     expect(workspaceDefaults.lint?.rules).toEqual({
@@ -151,7 +155,57 @@ describe("@jaykingson/vite-plus-base", () => {
           command: ["vp exec vite-plus-base-bingo", "vp check --fix"],
           cache: false,
         },
+        devtools: {
+          command: "vp dev .",
+          cache: false,
+        },
       },
+    });
+  });
+
+  it("registers DevTools from this package for the dev server only", async () => {
+    const plugins = await loadPlugins(workspaceDefaults.plugins);
+    const names = plugins.map((plugin) => plugin.name);
+    expect(names).toContain("vite:devtools");
+    expect(names).toContain("vite:devtools:rolldown-ui");
+    expect(names).toContain("vite:devtools:vite-ui");
+    expect(names).toContain("vite:devtools:vitest-ui");
+    for (const plugin of plugins) {
+      if (plugin.name === "vite:devtools:rolldown-ui") {
+        expect(plugin.apply).toBeUndefined();
+        continue;
+      }
+      expect(plugin.apply === "serve" || typeof plugin.apply === "function").toBe(true);
+    }
+  });
+
+  it("lets a workspace config replace DevTools and override its task", () => {
+    expect(mergeConfig(workspaceDefaults, { plugins: [] }).plugins).toEqual([]);
+
+    const withTask = mergeConfig(workspaceDefaults, {
+      run: {
+        tasks: {
+          build: "vp build",
+          devtools: { command: "vp dev . --port 0" },
+        },
+      },
+    });
+    expect(withTask.run?.tasks?.bingo).toEqual({
+      command: ["vp exec vite-plus-base-bingo", "vp check --fix"],
+      cache: false,
+    });
+    expect(withTask.run?.tasks?.devtools).toEqual({
+      command: "vp dev . --port 0",
+      cache: false,
+    });
+    expect(withTask.run?.tasks?.build).toBe("vp build");
+
+    const kept = mergeConfig(workspaceDefaults, {
+      run: { tasks: { devtools: undefined } },
+    } as never);
+    expect(kept.run?.tasks?.devtools).toEqual({
+      command: "vp dev .",
+      cache: false,
     });
   });
 
@@ -162,6 +216,15 @@ describe("@jaykingson/vite-plus-base", () => {
     expect(pack?.dts).toEqual({ generator: "oxc" });
   });
 });
+
+async function loadPlugins(plugins: ViteUserConfig["plugins"]) {
+  const entries = plugins == null ? [] : Array.isArray(plugins) ? plugins : [plugins];
+  const loaded = await Promise.all(entries.map((entry) => Promise.resolve(entry)));
+
+  return loaded.flat(1).filter((plugin): plugin is { name: string; apply?: unknown } => {
+    return plugin != null && typeof plugin === "object" && "name" in plugin;
+  });
+}
 
 async function resolveConfig(
   config:

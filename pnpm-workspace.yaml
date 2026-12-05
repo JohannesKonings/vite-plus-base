@@ -9,6 +9,12 @@ catalogMode: prefer
 catalog:
   "@arethetypeswrong/cli": ^0.18.5
   "@types/node": ^26.6.10
+  "@vitejs/devtools": ^0.9.1
+  "@vitejs/devtools-oxc": ^0.9.1
+  "@vitejs/devtools-rolldown": ^0.9.1
+  "@vitejs/devtools-vite": ^0.9.1
+  "@vitejs/devtools-vite-task": ^0.9.1
+  "@vitejs/devtools-vitest": ^0.9.1
   bingo: ^0.16.2
   publint: ^0.3.25
   tsrs: 7.1.0-beta.tsrs2
@@ -24,3 +30,5 @@ peerDependencyRules:
     - vite
   allowedVersions:
     vite: "*"
+    # vite-plus 1.7 peers @vitejs/devtools ^0.7.1 || ^0.8.0. Vite Task ships in 0.9.
+    "@vitejs/devtools": "^0.9.1"

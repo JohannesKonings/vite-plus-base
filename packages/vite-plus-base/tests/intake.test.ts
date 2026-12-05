@@ -1,3 +1,5 @@
+import { fileURLToPath } from "node:url";
+
 import { describe, expect, it } from "vite-plus/test";
 
 import { intakeFileAsJson } from "../template/src/blocks/intake/intakeFileAsJson.ts";
@@ -7,7 +9,8 @@ import { intakeWorkspaceConfig } from "../template/src/blocks/intake/intakeWorks
 
 describe("intake helpers", () => {
   it("intakeForTransition reads only template-relevant paths", async () => {
-    const files = await intakeForTransition("../..");
+    const repoRoot = fileURLToPath(new URL("../../..", import.meta.url));
+    const files = await intakeForTransition(repoRoot);
 
     expect(files.node_modules).toBeUndefined();
     expect(files.public).toBeUndefined();

@@ -9,7 +9,10 @@ vp install
 vp check
 vp run -r build
 vp run -r test
+vp run devtools
 ```
+
+`vp run devtools` starts the workspace-root dev server and prints the Vite DevTools URL at `/__devtools/`. The task and plugin come from `defineWorkspaceConfig`. The Vite Task panel lists this repo's `vp run` tasks. See [docs/agents/devtools.md](docs/agents/devtools.md).
 
 ## Layout
 
