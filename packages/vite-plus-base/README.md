@@ -14,7 +14,7 @@ This package ships a [Bingo Stratum](https://www.create.bingo/engines/stratum/co
 
 ### Blocks
 
-The default preset runs these blocks: Package JSON, Git Hooks, Renovate, Agent Skills, GitHub Actions CI, TypeScript, Vite DevTools, VS Code, and Remove Files. Toolbox plugins are a proposed `bingo.plugins` list. See `docs/design/bingo-blocks-plugin.md`.
+The default preset runs these blocks: Package JSON, Git Hooks, Renovate, Agent Skills, GitHub Actions CI, TypeScript, Vite DevTools, VS Code, and Remove Files.
 
 **Vite DevTools** is on by default for every `defineWorkspaceConfig` workspace. `@vitejs/devtools`, `@vitejs/devtools-rolldown`, `@vitejs/devtools-vite`, `@vitejs/devtools-vitest`, `@vitejs/devtools-vite-task`, and `@vitejs/devtools-oxc` are dependencies of this package, resolved from the preset rather than the consumer root. The plugin applies to the dev server (`embeddedVisibility: "passive"`). Rolldown may also run during build, and only when `VITE_DEVTOOLS_ROLLDOWN=true`, so a normal `vp build` is unchanged. The block writes `docs/agents/devtools.md` and does not edit `package.json` or `vite.config.ts`. Open the panels with:
 

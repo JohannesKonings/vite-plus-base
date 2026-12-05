@@ -21,10 +21,8 @@ const TRANSITION_INTAKE_PATHS = [
   "docs/agents/issue-tracker.md",
   "docs/agents/triage-labels.md",
   "docs/agents/domain.md",
-  "docs/agents/bingo-blocks.md",
   ".vscode/settings.json",
   ".vscode/extensions.json",
-  ".vite-plus-base/manifest.json",
   // blockGitHooks merges the dispatcher ignore into the existing file.
   ".gitignore",
 ] as const;

@@ -33,43 +33,15 @@ export const defaultEngines: Engines = {
 export function mergeDevDependencies(
   existing: Record<string, string> | undefined,
   additions: Record<string, string> | undefined,
-  enforced?: readonly string[],
 ): Record<string, string> | undefined {
   if (!additions || Object.keys(additions).length === 0) {
     return existing;
   }
 
-  // The repository's specifier wins, including `catalog:`. A block range fills
-  // only a missing name, appended after existing keys so a rerun does not
-  // reorder the manifest. `enforced` replaces the specifier in place.
-  const merged: Record<string, string> = { ...existing };
-
-  for (const [name, range] of Object.entries(additions)) {
-    if (enforced?.includes(name) || merged[name] == null) {
-      merged[name] = range;
-    }
-  }
-
-  return merged;
-}
-
-export function devDependencyAdditions(
-  additions: Record<string, string> | undefined,
-  dependencies: Record<string, string> | undefined,
-  enforced: readonly string[],
-): Record<string, string> | undefined {
-  if (!additions) {
-    return undefined;
-  }
-
-  const enforcedNames = new Set(enforced);
-  const filtered = Object.fromEntries(
-    Object.entries(additions).filter(
-      ([name]) => enforcedNames.has(name) || dependencies?.[name] == null,
-    ),
-  );
-
-  return Object.keys(filtered).length === 0 ? undefined : filtered;
+  return {
+    ...existing,
+    ...additions,
+  };
 }
 
 function mergeDevEngineSpec(

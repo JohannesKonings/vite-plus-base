@@ -11,7 +11,7 @@ function devtoolsDocs() {
       },
     },
     suggestions: [
-      "Vite DevTools comes from defineWorkspaceConfig. Run `vp run devtools`. The Vite Task panel and the Vite+ Base dependency panel are at /__devtools/.",
+      "Vite DevTools comes from defineWorkspaceConfig. Run `vp run devtools` and use the Vite Task panel at /__devtools/.",
     ],
   };
 }

@@ -6,14 +6,17 @@ import { blockPackageJson } from "./blockPackageJson/blockPackageJson.ts";
 import { intakeFileAsJson } from "./intake/intakeFileAsJson.ts";
 
 function typescriptPackageJsonAddon(packageData: Record<string, unknown> | undefined) {
+  const existingDevDependencies = packageData?.devDependencies as
+    | Record<string, string>
+    | undefined;
   const versions = getPackageDependencies("tsrs", "@types/node");
 
   return blockPackageJson({
     properties: {
       existingPackage: packageData,
       devDependencies: {
-        tsrs: versions.tsrs,
-        "@types/node": versions["@types/node"],
+        tsrs: existingDevDependencies?.tsrs ?? versions.tsrs,
+        "@types/node": existingDevDependencies?.["@types/node"] ?? versions["@types/node"],
       },
     },
   });

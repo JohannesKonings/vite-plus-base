@@ -6,7 +6,6 @@ import { fileURLToPath } from "node:url";
 import { produceTemplate, type Template } from "bingo";
 import { describe, expect, it } from "vite-plus/test";
 
-import { bingoBlocksDoc } from "../template/src/blocks/blockAgentSkills/bingoBlocksDoc.ts";
 import { devtoolsAgentDoc } from "../template/src/blocks/blockDevtools/devtoolsDoc.ts";
 import template from "../template/src/template.ts";
 
@@ -69,9 +68,6 @@ describe("Vite DevTools block", () => {
     expect(readFileSync(new URL("../../../docs/agents/devtools.md", import.meta.url), "utf8")).toBe(
       devtoolsAgentDoc,
     );
-    expect(
-      readFileSync(new URL("../../../docs/agents/bingo-blocks.md", import.meta.url), "utf8"),
-    ).toBe(bingoBlocksDoc);
   });
 
   it("writes the doc without adding dependencies or a vite config", async () => {

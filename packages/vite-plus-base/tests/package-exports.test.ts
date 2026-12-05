@@ -18,16 +18,12 @@ describe("published package types", () => {
         default: "./dist/index.mjs",
       },
       "./template/bin": {
-        types: "./template/bin/index.d.ts",
+        types: "./dist/template/bin/index.d.mts",
         default: "./dist/template/bin/index.mjs",
       },
       "./template/bin/bingo": {
-        types: "./template/bin/bingo.d.ts",
+        types: "./dist/template/bin/bingo.d.mts",
         default: "./dist/template/bin/bingo.mjs",
-      },
-      "./bingo": {
-        types: "./template/bingo.d.ts",
-        default: "./dist/bingo.mjs",
       },
       "./package.json": "./package.json",
     });

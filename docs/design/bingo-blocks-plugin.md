@@ -2,6 +2,10 @@
 
 Design only. `vp run bingo` does not load these plugins yet. Do not add a `vitePlusBase.blocks` marker and do not scan dependencies.
 
+![Bingo plugins: config levels, one bingo run, and the DevTools dock](bingo-plugins.png)
+
+Source: `docs/design/bingo-plugins.architecture.json`. The same drawing is `docs/design/bingo-plugins.svg`.
+
 A toolbox ships one npm package, for example `cdk-toolbox`. Blocks live in that package, one folder per block, authored like create-typescript-app's `blockESLintPlugin.ts`. The package exports each block and one preset that collects them, from a subpath:
 
 ```ts

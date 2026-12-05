@@ -1,5 +1,3 @@
-import { bingoBlocksDoc } from "./bingoBlocksDoc.ts";
-
 export const issueTrackerGithubDoc = `# Issue tracker: GitHub
 
 Issues and specs for this repo live as GitHub issues. Use the \`gh\` CLI for all operations.
@@ -118,7 +116,6 @@ export function agentSetupFiles() {
         "issue-tracker.md": issueTrackerGithubDoc,
         "triage-labels.md": triageLabelsDoc,
         "domain.md": domainDoc,
-        "bingo-blocks.md": bingoBlocksDoc,
       },
     },
   };

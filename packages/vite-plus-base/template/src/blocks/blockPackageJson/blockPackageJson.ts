@@ -6,36 +6,18 @@ import { detectWorkspaceShape, type WorkspaceShape } from "../intake/detectWorks
 import { intakeFile } from "../intake/intakeFile.ts";
 import { intakeFileAsJson } from "../intake/intakeFileAsJson.ts";
 import { intakeWorkspaceBingo } from "../intake/intakeWorkspaceBingo.ts";
-import { dependencyOwner } from "./dependency-owner.ts";
-import {
-  createManifest,
-  formatManifest,
-  MANIFEST_DIRECTORY,
-  MANIFEST_FILE,
-  type DependencyDeclaration,
-} from "./manifest.ts";
 import { formatMinimalPnpmWorkspaceYaml, mergePnpmWorkspaceYaml } from "./pnpm-workspace.ts";
 import {
   defaultDevEngines,
   defaultEngines,
-  devDependencyAdditions,
   formatPackageJson,
   mergeDevDependencies,
 } from "./package-json.ts";
-
-const dependencyDeclarationSchema = z.object({
-  name: z.string(),
-  range: z.string(),
-  owner: z.string(),
-  enforced: z.boolean(),
-});
 
 const packageJsonProperties = blockPackageJsonConfigSchema
   .partial()
   .extend({
     devDependencies: z.record(z.string(), z.string()).optional(),
-    enforcedDevDependencies: z.array(z.string()).optional(),
-    dependencyDeclarations: z.array(dependencyDeclarationSchema).optional(),
     existingPackage: z.record(z.string(), z.unknown()).optional(),
     existingPnpmWorkspace: z.string().optional(),
     workspaceShape: z.enum(["single-package", "package-workspace"]).optional(),
@@ -50,22 +32,7 @@ function createPnpmWorkspaceYaml(workspaceShape: WorkspaceShape, existingPnpmWor
   return formatMinimalPnpmWorkspaceYaml();
 }
 
-function stringRecord(value: unknown): Record<string, string> | undefined {
-  if (!value || typeof value !== "object" || Array.isArray(value)) {
-    return undefined;
-  }
-
-  const record: Record<string, string> = {};
-  for (const [key, entry] of Object.entries(value)) {
-    if (typeof entry === "string") {
-      record[key] = entry;
-    }
-  }
-
-  return record;
-}
-
-export const blockPackageJsonBlock = base.createBlock({
+export const blockPackageJson = base.createBlock({
   about: {
     name: "Package JSON",
   },
@@ -97,16 +64,9 @@ export const blockPackageJsonBlock = base.createBlock({
       options.packageData;
     const packageData = { ...existingPackage };
     const name = props.properties.name ?? options.name;
-    const existingDevDependencies = stringRecord(packageData.devDependencies);
-    const existingDependencies = stringRecord(packageData.dependencies);
-    const declarations = props.properties.dependencyDeclarations ?? [];
-    const enforced = declarations
-      .filter((declaration) => declaration.enforced)
-      .map((declaration) => declaration.name);
     const devDependencies = mergeDevDependencies(
-      existingDevDependencies,
-      devDependencyAdditions(props.properties.devDependencies, existingDependencies, enforced),
-      enforced,
+      packageData.devDependencies as Record<string, string> | undefined,
+      props.properties.devDependencies,
     );
 
     const workspaceShape = props.properties.workspaceShape ?? "single-package";
@@ -121,50 +81,8 @@ export const blockPackageJsonBlock = base.createBlock({
           engines: defaultEngines,
         }),
         "pnpm-workspace.yaml": createPnpmWorkspaceYaml(workspaceShape, existingPnpmWorkspace),
-        [MANIFEST_DIRECTORY]: {
-          [MANIFEST_FILE]: formatManifest(
-            createManifest(declarations, existingDependencies, existingDevDependencies),
-          ),
-        },
       },
       scripts: [{ phase: 0, commands: ["vp install"] }],
     };
   },
 });
-
-type PackageJsonExtensionProps = Parameters<typeof blockPackageJsonBlock>[0];
-
-function withOwnerDeclarations(props: PackageJsonExtensionProps): PackageJsonExtensionProps {
-  const owner = dependencyOwner.getStore();
-  const devDependencies = props.properties?.devDependencies;
-  if (!owner || !devDependencies) {
-    return props;
-  }
-
-  const enforced = new Set(props.properties?.enforcedDevDependencies ?? []);
-  const stamped: DependencyDeclaration[] = Object.entries(devDependencies).map(([name, range]) => ({
-    name,
-    range,
-    owner,
-    enforced: enforced.has(name),
-  }));
-
-  return {
-    ...props,
-    properties: {
-      ...props.properties,
-      dependencyDeclarations: [...(props.properties?.dependencyDeclarations ?? []), ...stamped],
-    },
-  };
-}
-
-/**
- * Extension helper toolbox blocks call. The preset runs `blockPackageJsonBlock`;
- * this wrapper records the producing block on each declared dependency, then
- * returns an extension for that same block.
- */
-export function blockPackageJson(
-  props: PackageJsonExtensionProps,
-): ReturnType<typeof blockPackageJsonBlock> {
-  return blockPackageJsonBlock(withOwnerDeclarations(props));
-}
