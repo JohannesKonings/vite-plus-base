@@ -16,7 +16,7 @@ This package ships a [Bingo Stratum](https://www.create.bingo/engines/stratum/co
 
 The default preset runs these blocks: Package JSON, Git Hooks, Renovate, Agent Skills, GitHub Actions CI, TypeScript, Vite DevTools, VS Code, and Remove Files.
 
-**Vite DevTools** is on by default for every `defineWorkspaceConfig` workspace. `@vitejs/devtools` and `@vitejs/devtools-vite-task` are dependencies of this package, imported from the preset so they resolve here rather than from the consumer root. The plugin applies to the dev server only (`embeddedVisibility: "passive"`). The block writes `docs/agents/devtools.md` and does not edit `package.json` or `vite.config.ts`. Open the Vite Task panel with:
+**Vite DevTools** is on by default for every `defineWorkspaceConfig` workspace. `@vitejs/devtools`, `@vitejs/devtools-rolldown`, `@vitejs/devtools-vite`, `@vitejs/devtools-vitest`, `@vitejs/devtools-vite-task`, and `@vitejs/devtools-oxc` are dependencies of this package, resolved from the preset rather than the consumer root. The plugin applies to the dev server (`embeddedVisibility: "passive"`). Rolldown may also run during build, and only when `VITE_DEVTOOLS_ROLLDOWN=true`, so a normal `vp build` is unchanged. The block writes `docs/agents/devtools.md` and does not edit `package.json` or `vite.config.ts`. Open the panels with:
 
 ```bash
 vp run devtools
@@ -24,7 +24,7 @@ vp run devtools
 
 That runs `vp dev .` and prints the full `/__devtools/` URL. It does not pass `--open`, so a missing `wslview` or `xdg-open` does not log a spawn error. In a package workspace, plain `vp dev` still targets an app package. The task passes `.` so the server is the workspace root, which does not need an `index.html`. Details are written to `docs/agents/devtools.md`.
 
-`@vitejs/devtools` and `@vitejs/devtools-vite-task` are `^0.9.1`, the newest release older than the 2-day minimum release age. Vite Task publishes only 0.9, while vite-plus 1.7 peers `@vitejs/devtools` at `^0.7.1 || ^0.8.0`. This repo allows `^0.9.1` under `peerDependencyRules`. A consumer install can warn about that peer until vite-plus widens it. The dev server still loads the Vite Task panel.
+The DevTools packages are `^0.9.1`, the newest release older than the 2-day minimum release age. vite-plus 1.7 peers `@vitejs/devtools` at `^0.7.1 || ^0.8.0`. This repo allows `^0.9.1` under `peerDependencyRules`. A consumer install can warn about that peer until vite-plus widens it. `@vitejs/devtools-vitest` peers `vitest`, which stays a dependency of the workspace that runs tests, not of this package.
 
 **First-time setup**:
 

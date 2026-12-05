@@ -165,10 +165,18 @@ describe("@jaykingson/vite-plus-base", () => {
 
   it("registers DevTools from this package for the dev server only", async () => {
     const plugins = await loadPlugins(workspaceDefaults.plugins);
-    expect(plugins.map((plugin) => plugin.name)).toContain("vite:devtools");
-    expect(
-      plugins.every((plugin) => plugin.apply === "serve" || typeof plugin.apply === "function"),
-    ).toBe(true);
+    const names = plugins.map((plugin) => plugin.name);
+    expect(names).toContain("vite:devtools");
+    expect(names).toContain("vite:devtools:rolldown-ui");
+    expect(names).toContain("vite:devtools:vite-ui");
+    expect(names).toContain("vite:devtools:vitest-ui");
+    for (const plugin of plugins) {
+      if (plugin.name === "vite:devtools:rolldown-ui") {
+        expect(plugin.apply).toBeUndefined();
+        continue;
+      }
+      expect(plugin.apply === "serve" || typeof plugin.apply === "function").toBe(true);
+    }
   });
 
   it("lets a workspace config replace DevTools and override its task", () => {

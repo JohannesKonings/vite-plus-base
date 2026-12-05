@@ -1,8 +1,10 @@
 # Vite DevTools
 
-`defineWorkspaceConfig` enables [Vite DevTools](https://devtools.vite.dev/guide/) for the dev server. `@vitejs/devtools` and `@vitejs/devtools-vite-task` are dependencies of `@jaykingson/vite-plus-base`, and the preset imports them from that package. A version bump is enough. This block only writes this document.
+`defineWorkspaceConfig` enables [Vite DevTools](https://devtools.vite.dev/guide/) for the dev server. These packages are dependencies of `@jaykingson/vite-plus-base` at `^0.9.1`, resolved from that package: `@vitejs/devtools`, `@vitejs/devtools-rolldown`, `@vitejs/devtools-vite`, `@vitejs/devtools-vitest`, `@vitejs/devtools-vite-task`, and `@vitejs/devtools-oxc`. A version bump is enough. This block only writes this document.
 
-The [Vite Task](https://devtools.vite.dev/vite-task/) panel reads the `vp run` task graph (`vp run --dry-run`): cache status, inputs, outputs, changes, and dependencies. With the dev server running, Run executes the selected task in a DevTools terminal.
+Rolldown, Vite, Vitest, Vite Task, and Oxc mount from those packages. Terminals is built in. The [Vite Task](https://devtools.vite.dev/vite-task/) panel reads the `vp run` task graph (`vp run --dry-run`): cache status, inputs, outputs, changes, and dependencies. With the dev server running, Run executes the selected task in a DevTools terminal.
+
+`@vitejs/devtools-vitest` is installed with the preset, so the dock does not ask you to install it. The Vitest icon appears only when the workspace root can resolve `vitest`. A workspace that tests with `vp test` and does not depend on `vitest` does not show the icon. When `vitest` is present, that panel can still offer to install `@vitest/ui`. Rolldown's viewer does not change `vp build` output. Set `VITE_DEVTOOLS_ROLLDOWN=true` for a build when you want that panel to record a Rolldown session. With the variable unset, the plugin returns before it touches Rolldown options. The panel otherwise tells you to set `build.rolldownOptions.devtools`.
 
 ## Open it
 

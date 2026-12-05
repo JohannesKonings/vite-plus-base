@@ -36,9 +36,22 @@ function basePackageRoot(): string {
   throw new Error("Could not find the @jaykingson/vite-plus-base package root.");
 }
 
+// Rolldown's viewer records build data only when VITE_DEVTOOLS_ROLLDOWN=true.
+// Leaving its apply unset keeps that opt-in working. The default build skips it.
+const BUILD_CAPABLE_DEVTOOLS = new Set(["vite:devtools:rolldown-ui"]);
+
+const devtoolsPackages = [
+  "@vitejs/devtools-oxc/vite",
+  "@vitejs/devtools-rolldown/package.json",
+  "@vitejs/devtools-vite/package.json",
+  "@vitejs/devtools-vite-task/package.json",
+  "@vitejs/devtools-vite-task/vite",
+  "@vitejs/devtools-vitest/package.json",
+] as const;
+
 function limitDevtoolsToServe(plugins: Plugin[]): Plugin[] {
   for (const plugin of plugins) {
-    if (plugin.apply == null) {
+    if (plugin.apply == null && !BUILD_CAPABLE_DEVTOOLS.has(plugin.name)) {
       plugin.apply = "serve";
     }
   }
@@ -47,7 +60,9 @@ function limitDevtoolsToServe(plugins: Plugin[]): Plugin[] {
 }
 
 function workspaceDevtools(): PluginOption {
-  require.resolve("@vitejs/devtools-vite-task/package.json");
+  for (const specifier of devtoolsPackages) {
+    require.resolve(specifier);
+  }
 
   return DevTools({
     cwd: basePackageRoot(),

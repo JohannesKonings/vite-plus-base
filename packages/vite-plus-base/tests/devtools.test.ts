@@ -21,19 +21,34 @@ describe("Vite DevTools dependencies", () => {
     ) as { devDependencies?: Record<string, string> };
     const catalog = readFileSync(new URL("../../../pnpm-workspace.yaml", import.meta.url), "utf8");
 
-    expect(pkg.dependencies["@vitejs/devtools"]).toBe("catalog:");
-    expect(pkg.dependencies["@vitejs/devtools-vite-task"]).toBe("catalog:");
-    expect(root.devDependencies?.["@vitejs/devtools"]).toBeUndefined();
-    expect(root.devDependencies?.["@vitejs/devtools-vite-task"]).toBeUndefined();
-    expect(catalog).toContain('"@vitejs/devtools": ^0.9.1');
-    expect(catalog).toContain('"@vitejs/devtools-vite-task": ^0.9.1');
+    for (const name of [
+      "@vitejs/devtools",
+      "@vitejs/devtools-oxc",
+      "@vitejs/devtools-rolldown",
+      "@vitejs/devtools-vite",
+      "@vitejs/devtools-vite-task",
+      "@vitejs/devtools-vitest",
+    ]) {
+      expect(pkg.dependencies[name]).toBe("catalog:");
+      expect(root.devDependencies?.[name]).toBeUndefined();
+      expect(catalog).toContain(`"${name}": ^0.9.1`);
+    }
   });
 
   it("resolves Vite Task from this package, not the repo root", () => {
     const fromPreset = createRequire(new URL("../src/presets.ts", import.meta.url));
     const devtoolsPackage = fromPreset.resolve("@vitejs/devtools/package.json");
     expect(devtoolsPackage).toContain("@vitejs/devtools");
-    expect(fromPreset.resolve("@vitejs/devtools-vite-task/package.json")).toContain(
+    for (const name of [
+      "@vitejs/devtools-rolldown",
+      "@vitejs/devtools-vite",
+      "@vitejs/devtools-vite-task",
+      "@vitejs/devtools-vitest",
+    ]) {
+      expect(fromPreset.resolve(`${name}/package.json`)).toContain(name);
+    }
+    expect(fromPreset.resolve("@vitejs/devtools-oxc/vite")).toContain("@vitejs/devtools-oxc");
+    expect(fromPreset.resolve("@vitejs/devtools-vite-task/vite")).toContain(
       "@vitejs/devtools-vite-task",
     );
 
