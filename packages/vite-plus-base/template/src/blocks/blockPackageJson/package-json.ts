@@ -33,15 +33,36 @@ export const defaultEngines: Engines = {
 export function mergeDevDependencies(
   existing: Record<string, string> | undefined,
   additions: Record<string, string> | undefined,
+  ownedNames?: ReadonlySet<string>,
 ): Record<string, string> | undefined {
   if (!additions || Object.keys(additions).length === 0) {
     return existing;
   }
 
-  return {
-    ...existing,
-    ...additions,
-  };
+  const next = { ...existing };
+
+  for (const [name, range] of Object.entries(additions)) {
+    if (ownedNames?.has(name) || (existing && Object.hasOwn(existing, name))) {
+      continue;
+    }
+
+    next[name] = range;
+  }
+
+  return Object.keys(next).length > 0 ? next : undefined;
+}
+
+export function applyDeclaredDevDependencies(
+  existing: Record<string, unknown>,
+  devDependencies: Record<string, string> | undefined,
+): string {
+  const next = { ...existing };
+
+  if (devDependencies) {
+    next.devDependencies = devDependencies;
+  }
+
+  return `${JSON.stringify(next, null, 2)}\n`;
 }
 
 function mergeDevEngineSpec(

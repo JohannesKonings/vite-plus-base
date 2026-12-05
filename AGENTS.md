@@ -17,6 +17,10 @@ Canonical triage labels: `needs-triage`, `needs-info`, `ready-for-agent`, `ready
 
 Multi-context: see `GLOSSARY-MAP.md` for per-context glossaries. See `docs/agents/domain.md`.
 
+### Bingo plugins
+
+Toolbox blocks are listed in `bingo.plugins`. The design is `docs/design/bingo-blocks-plugin.md`. See `docs/agents/bingo-blocks.md`.
+
 ### TypeScript
 
 Type-check with `vp check` (`tsrs`). `@jaykingson/vite-plus-base` owns the `tsrs` version. `vp run bingo` writes it into root devDependencies or the pnpm catalog. See `docs/agents/typescript.md`.

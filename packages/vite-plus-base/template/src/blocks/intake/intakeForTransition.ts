@@ -16,6 +16,7 @@ interface IntakeDirectory {
 const TRANSITION_INTAKE_PATHS = [
   "package.json",
   "vite.config.ts",
+  ".vite-plus-base/manifest.json",
   "AGENTS.md",
   "GLOSSARY-MAP.md",
   "docs/agents/issue-tracker.md",

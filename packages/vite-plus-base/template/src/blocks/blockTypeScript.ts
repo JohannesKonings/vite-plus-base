@@ -39,6 +39,7 @@ function typescriptPackageJsonAddon(packageData: Record<string, unknown> | undef
   const versions = getPackageDependencies(TSRS_PACKAGE, "@types/node");
   const tsrsSpecifier = existingDevDependencies?.[TSRS_PACKAGE];
   const catalog = catalogNameFromSpecifier(tsrsSpecifier);
+  const replacingHandPin = tsrsSpecifier !== undefined && catalog === undefined;
 
   return blockPackageJson({
     properties: {
@@ -47,7 +48,7 @@ function typescriptPackageJsonAddon(packageData: Record<string, unknown> | undef
         [TSRS_PACKAGE]: catalog && tsrsSpecifier ? tsrsSpecifier : versions[TSRS_PACKAGE],
         "@types/node": existingDevDependencies?.["@types/node"] ?? versions["@types/node"],
       },
-      removeDependencies: [TYPESCRIPT_PACKAGE],
+      removeDependencies: [TYPESCRIPT_PACKAGE, ...(replacingHandPin ? [TSRS_PACKAGE] : [])],
       catalogPins: [
         {
           catalog: catalog ?? "default",

@@ -12,6 +12,7 @@ import {
   mergePnpmWorkspaceYaml,
 } from "./pnpm-workspace.ts";
 import {
+  applyDeclaredDevDependencies,
   defaultDevEngines,
   defaultEngines,
   formatPackageJson,
@@ -33,6 +34,7 @@ const packageJsonProperties = blockPackageJsonConfigSchema
       .optional(),
     devDependencies: z.record(z.string(), z.string()).optional(),
     existingPackage: z.record(z.string(), z.unknown()).optional(),
+    packageOnly: z.boolean().optional(),
     existingPnpmWorkspace: z.string().optional(),
     removeDependencies: z.array(z.string()).optional(),
     workspaceShape: z.enum(["single-package", "package-workspace"]).optional(),
@@ -132,10 +134,27 @@ export const blockPackageJson = base.createBlock({
       removeDependencies,
     );
     const name = props.properties.name ?? options.name;
+    const ownedNames = new Set<string>([
+      ...Object.keys((existingPackage.dependencies as Record<string, string> | undefined) ?? {}),
+      ...Object.keys((existingPackage.devDependencies as Record<string, string> | undefined) ?? {}),
+    ]);
+    const declared = props.properties.devDependencies;
     const devDependencies = mergeDevDependencies(
       existingPackage.devDependencies as Record<string, string> | undefined,
-      omitRecord(props.properties.devDependencies, removeDependencies),
+      omitRecord(
+        declared,
+        removeDependencies.filter((name) => declared?.[name] === undefined),
+      ),
+      ownedNames,
     );
+
+    if (props.properties.packageOnly) {
+      return {
+        files: {
+          "package.json": applyDeclaredDevDependencies(existingPackage, devDependencies),
+        },
+      };
+    }
 
     const workspaceShape = props.properties.workspaceShape ?? "single-package";
     const existingPnpmWorkspace = props.properties.existingPnpmWorkspace;

@@ -103,7 +103,7 @@ async function expandPackageGlob(directory: string, pattern: string): Promise<st
   }
 }
 
-async function listWorkspacePackageJsonPaths(directory: string): Promise<string[]> {
+export async function listWorkspacePackageJsonPaths(directory: string): Promise<string[]> {
   let globs: string[] = [];
 
   try {

@@ -1,8 +1,9 @@
 import { defineConfig as vpDefineConfig, type ViteUserConfig } from "vite-plus";
 
+import { stashBingo } from "./bingo-options.ts";
 import { mergeConfig } from "./merge-config.ts";
 import { libraryDefaults, sharedDefaults, workspaceDefaults } from "./presets.ts";
-import type { WorkspaceConfig } from "./workspace-config.ts";
+import type { PackageConfig, WorkspaceConfig } from "./workspace-config.ts";
 
 export { defineProject } from "vite-plus";
 export type { LintPreset } from "./overrides.ts";
@@ -17,26 +18,48 @@ export {
   glossaryMapSchema,
 } from "./workspace-config.ts";
 export type {
+  BingoBlock,
   BingoConfig,
+  BingoExclude,
+  BingoPlugin,
+  BingoPreset,
   BlockAgentSkillsConfig,
   BlockPackageJsonConfig,
   GlossaryMapEntry,
+  PackageBingoConfig,
+  PackageConfig,
   WorkspaceConfig,
 } from "./workspace-config.ts";
 
-export function defineConfig(config: ViteUserConfig = {}): ViteUserConfig {
-  return vpDefineConfig(mergeConfig(sharedDefaults, config));
+function withoutBingo<T extends { bingo?: unknown }>(config: T): Omit<T, "bingo"> {
+  const { bingo: _bingo, ...rest } = config;
+  return rest;
 }
 
-export function defineWorkspaceConfig({
-  bingo: _bingo,
-  ...config
-}: WorkspaceConfig): ViteUserConfig {
-  return vpDefineConfig(mergeConfig(workspaceDefaults, config));
+export function defineConfig(config: PackageConfig = {}): ViteUserConfig {
+  return stashBingo(
+    vpDefineConfig(mergeConfig(sharedDefaults, withoutBingo(config))),
+    config.bingo,
+  );
 }
 
-export function defineLibraryConfig(config: ViteUserConfig = {}): ViteUserConfig {
-  return vpDefineConfig(mergeConfig(libraryDefaults, config));
+export function defineWorkspaceConfig({ bingo, ...config }: WorkspaceConfig): ViteUserConfig {
+  return stashBingo(vpDefineConfig(mergeConfig(workspaceDefaults, config)), bingo);
+}
+
+export function defineLibraryConfig(config: PackageConfig = {}): ViteUserConfig {
+  return stashBingo(
+    vpDefineConfig(mergeConfig(libraryDefaults, withoutBingo(config))),
+    config.bingo,
+  );
+}
+
+/** App defaults: the shared lint and fmt defaults, with no pack and no publish. */
+export function defineApplicationConfig(config: PackageConfig = {}): ViteUserConfig {
+  return stashBingo(
+    vpDefineConfig(mergeConfig(sharedDefaults, withoutBingo(config))),
+    config.bingo,
+  );
 }
 
 export { vpDefineConfig as defineVitePlusConfig };

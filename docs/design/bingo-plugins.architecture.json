@@ -1,0 +1,144 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "Bingo plugins",
+    "locale": "en",
+    "output": "docs/design/bingo-plugins.html",
+    "quality_profile": "showcase",
+    "legend": {
+      "entries": {
+        "backend": { "label": "Config helper" },
+        "external": { "label": "Block plugin lib" },
+        "cloud": { "label": "Base repo settings" },
+        "messagebus": { "label": "Run step" },
+        "database": { "label": "Generated artifact" },
+        "frontend": { "label": "DevTools dock" }
+      }
+    }
+  },
+  "layout": { "mode": "auto" },
+  "components": [
+    {
+      "id": "base",
+      "type": "cloud",
+      "label": "vite-plus-base",
+      "sublabel": "lint, fmt, TS, CI, Renovate, hooks, skills"
+    },
+    {
+      "id": "cdk",
+      "type": "external",
+      "label": "block plugin lib (e.g. CDK)",
+      "sublabel": "CDK deps, tasks, files"
+    },
+    {
+      "id": "web",
+      "type": "external",
+      "label": "block plugin lib (e.g. webapp provider)",
+      "sublabel": "webapp deps, tasks, files"
+    },
+    {
+      "id": "workspace",
+      "type": "backend",
+      "label": "defineWorkspaceConfig",
+      "sublabel": "root, repo-wide files"
+    },
+    {
+      "id": "application",
+      "type": "backend",
+      "label": "defineApplicationConfig",
+      "sublabel": "app defaults, no publish"
+    },
+    {
+      "id": "library",
+      "type": "backend",
+      "label": "defineLibraryConfig",
+      "sublabel": "pack, exports, publish"
+    },
+    {
+      "id": "bingo",
+      "type": "messagebus",
+      "label": "vp run bingo",
+      "sublabel": "one root run"
+    },
+    {
+      "id": "merge",
+      "type": "messagebus",
+      "label": "Combine blocks",
+      "sublabel": "base plus every plugin"
+    },
+    {
+      "id": "files",
+      "type": "database",
+      "label": "Written files",
+      "sublabel": "existing specifier wins"
+    },
+    {
+      "id": "manifest",
+      "type": "database",
+      "label": "manifest.json",
+      "sublabel": ".vite-plus-base"
+    },
+    {
+      "id": "dock",
+      "type": "frontend",
+      "label": "Vite+ Base",
+      "sublabel": "DevTools dock"
+    }
+  ],
+  "boundaries": [
+    {
+      "kind": "region",
+      "label": "Any lib can plug in",
+      "wraps": ["cdk", "web"]
+    },
+    {
+      "kind": "region",
+      "label": "Workspace and package configs",
+      "wraps": ["workspace", "application", "library"]
+    }
+  ],
+  "connections": [
+    {
+      "id": "cdk-root",
+      "from": "cdk",
+      "to": "workspace",
+      "label": "list at workspace",
+      "variant": "emphasis"
+    },
+    { "id": "web-root", "from": "web", "to": "workspace", "label": "list at workspace" },
+    { "id": "cdk-lib", "from": "cdk", "to": "library", "label": "list at library" },
+    { "id": "web-app", "from": "web", "to": "application", "label": "list at application" },
+    {
+      "id": "base-merge",
+      "from": "base",
+      "to": "merge",
+      "label": "general repo blocks",
+      "variant": "emphasis"
+    },
+    { "id": "root-load", "from": "workspace", "to": "bingo", "label": "root config" },
+    { "id": "app-load", "from": "application", "to": "bingo", "label": "package config" },
+    { "id": "lib-load", "from": "library", "to": "bingo", "label": "package config" },
+    { "id": "run-merge", "from": "bingo", "to": "merge", "label": "load vite.config.ts" },
+    {
+      "id": "write-files",
+      "from": "merge",
+      "to": "files",
+      "label": "write combined files",
+      "variant": "emphasis"
+    },
+    { "id": "write-manifest", "from": "merge", "to": "manifest", "label": "record owners" },
+    { "id": "read-dock", "from": "manifest", "to": "dock", "label": "read" }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "Combined",
+      "items": [
+        "Base blocks are the general repo settings",
+        "Plugin blocks add domain deps, tasks, and files",
+        "One run writes both"
+      ]
+    }
+  ]
+}
