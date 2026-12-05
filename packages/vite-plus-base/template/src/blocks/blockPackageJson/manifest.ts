@@ -42,10 +42,6 @@ export function baseOwner(block: { about?: { name?: string } }): string {
   return `base:${blockSlug(block.about?.name ?? "block")}`;
 }
 
-export function toolboxOwner(packageName: string, blockName: string): string {
-  return `${packageName}:${blockSlug(blockName)}`;
-}
-
 export function dependencyStatus(
   declaration: Pick<DependencyDeclaration, "name" | "enforced">,
   dependencies: Record<string, string> | undefined,

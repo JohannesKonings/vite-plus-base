@@ -10,7 +10,6 @@ import { blockRenovate } from "../blocks/blockRenovate/blockRenovate.ts";
 import { blockRemoveFiles } from "../blocks/blockRemoveFiles/blockRemoveFiles.ts";
 import { blockTypeScript } from "../blocks/blockTypeScript.ts";
 import { blockVSCode } from "../blocks/blockVSCode.ts";
-import type { LoadedToolboxBlock } from "../blocks/intake/loadToolboxBlocks.ts";
 
 const baseBlocks = [
   blockGitHooks,
@@ -23,7 +22,7 @@ const baseBlocks = [
   blockRemoveFiles,
 ];
 
-export function createPresetDefault(toolboxBlocks: readonly LoadedToolboxBlock[] = []) {
+export function createPresetDefault() {
   return base.createPreset({
     about: {
       name: "Default",
@@ -31,7 +30,6 @@ export function createPresetDefault(toolboxBlocks: readonly LoadedToolboxBlock[]
     blocks: [
       blockPackageJsonBlock,
       ...baseBlocks.map((block) => ownBlock(block, baseOwner(block))),
-      ...toolboxBlocks.map((entry) => ownBlock(entry.block as typeof blockGitHooks, entry.owner)),
     ],
   });
 }

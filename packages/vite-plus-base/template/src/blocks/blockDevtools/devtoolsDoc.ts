@@ -22,7 +22,7 @@ The plugin applies only to \`serve\`, so \`vp build\` is unchanged. \`embeddedVi
 
 ## Vite+ Base
 
-The same dev server registers a **Vite+ Base** dock (\`id: vite-plus-base\`, \`apply: "serve"\`). It reads \`.vite-plus-base/manifest.json\`, which \`vp run bingo\` writes. The table lists each block-declared dependency: package, declared range, the current specifier from the root \`package.json\`, owner, and status (\`added\`, \`repo-owned\`, or \`enforced\`). A name the manifest lists and \`package.json\` does not is marked missing. When the manifest is absent, the panel says to run \`vp run bingo\`. See \`docs/agents/bingo-blocks.md\`.
+The same dev server registers a **Vite+ Base** dock (\`id: vite-plus-base\`, \`apply: "serve"\`). It reads \`.vite-plus-base/manifest.json\`, which \`vp run bingo\` writes. The table lists each block-declared dependency: package, declared range, the current specifier from the root \`package.json\`, owner, and status (\`added\`, \`repo-owned\`, or \`enforced\`). A name the manifest lists and \`package.json\` does not is marked missing. When the manifest is absent, the panel says to run \`vp run bingo\`. The target columns (package, plugin, block) are in \`docs/design/bingo-blocks-plugin.md\`. See \`docs/agents/bingo-blocks.md\`.
 
 In a package workspace, plain \`vp dev\` still targets an app package. The \`devtools\` task passes \`.\` so Vite starts at the workspace root. That server does not need an \`index.html\`; the root URL can 404 while \`/__devtools/\` serves the UI.
 

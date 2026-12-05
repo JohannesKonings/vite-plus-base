@@ -10,7 +10,6 @@ import {
 } from "bingo";
 
 import { intakeForTransition } from "./blocks/intake/intakeForTransition.ts";
-import { loadToolboxBlocks } from "./blocks/intake/loadToolboxBlocks.ts";
 import { createVitePlusBaseTemplate } from "./template.ts";
 
 export function directoryFromArgv(argv: readonly string[]): string {
@@ -30,11 +29,9 @@ export function directoryFromArgv(argv: readonly string[]): string {
 
 async function createTemplateForDirectory(directory: string) {
   const files = await intakeForTransition(directory);
-  const toolboxBlocks = await loadToolboxBlocks({ directory, files });
   return {
     files,
-    template: createVitePlusBaseTemplate(toolboxBlocks),
-    toolboxBlocks,
+    template: createVitePlusBaseTemplate(),
   };
 }
 
@@ -49,11 +46,7 @@ export async function runBingoTransition(argv: readonly string[] = process.argv)
     `Running ${templatePackageData.name}@${templatePackageData.version} in transition mode`,
   );
 
-  const { files, template, toolboxBlocks } = await createTemplateForDirectory(directory);
-  const packageNames = [...new Set(toolboxBlocks.map((entry) => entry.packageName))];
-  if (packageNames.length > 0) {
-    console.log(`Loaded vite-plus-base blocks from ${packageNames.join(", ")}`);
-  }
+  const { files, template } = await createTemplateForDirectory(directory);
 
   const typedTemplate = template as unknown as Template;
   const system = createSystemContext({ directory, offline: true });

@@ -24,9 +24,9 @@ _Avoid_: Release cooldown, version maturation period
 The dependency version a repository already declares. Bingo keeps that specifier when a block declares the same dependency.
 _Avoid_: Pinned version, enforced range
 
-**Toolbox blocks package**:
-A package that marks `vitePlusBase.blocks` and exports Stratum blocks for `vp run bingo` to run.
-_Avoid_: Plugin list, bingo config
+**Bingo plugin**:
+A Stratum block or preset a consumer lists under `bingo.plugins`. A toolbox ships it from one package subpath, such as `cdk-toolbox/bingo-blocks`.
+_Avoid_: Marker, auto-detection, separate bingo-blocks package
 
 **Publish release**:
 Publishing a package version from this repository to a registry (for example on push to `main`).

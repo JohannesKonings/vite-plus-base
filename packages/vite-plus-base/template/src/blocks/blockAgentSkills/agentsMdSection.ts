@@ -25,7 +25,7 @@ ${domainSummary} See \`docs/agents/domain.md\`.
     case "Bingo blocks":
       return `### Bingo blocks
 
-Toolbox packages marked with \`vitePlusBase.blocks\` are loaded by \`vp run bingo\`. Author blocks with \`@jaykingson/vite-plus-base/bingo\`. See \`docs/agents/bingo-blocks.md\`.
+Toolbox blocks are listed in \`bingo.plugins\`. The design is \`docs/design/bingo-blocks-plugin.md\`. See \`docs/agents/bingo-blocks.md\`.
 `;
     default:
       return "";

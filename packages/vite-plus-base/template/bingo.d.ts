@@ -11,12 +11,7 @@ export declare function blockPackageJson(props: {
   };
 }): any;
 
-export declare function createVitePlusBaseTemplate(toolboxBlocks?: readonly unknown[]): unknown;
-
-export declare function loadToolboxBlocks(options: {
-  directory: string;
-  files: Record<string, unknown>;
-}): Promise<unknown>;
+export declare function createVitePlusBaseTemplate(): unknown;
 
 export declare function directoryFromArgv(argv: readonly string[]): string;
 
