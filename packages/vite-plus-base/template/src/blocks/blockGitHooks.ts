@@ -14,6 +14,18 @@ export const PREPARE_SCRIPT = "vp config";
 const BROAD_VITE_HOOKS_IGNORES = new Set([".vite-hooks", ".vite-hooks/"]);
 const DISPATCHER_IGNORE_LINES = new Set([".vite-hooks/_", ".vite-hooks/_/"]);
 
+/**
+ * A new repository has no gitignore. `vp check` reads that file and otherwise
+ * lints `node_modules`, where dependency syntax errors fail the check.
+ */
+const STARTER_GITIGNORE_LINES = [
+  "node_modules",
+  "dist",
+  ".pnpm-store",
+  "*.tsbuildinfo",
+  VITE_HOOKS_DISPATCHER_GITIGNORE,
+];
+
 export function preCommitHookSource(): string {
   return `${PRE_COMMIT_COMMAND}\n`;
 }
@@ -28,7 +40,11 @@ function preCommitHookFile(): [string, { executable: true }] {
  */
 export function mergeViteHooksGitignore(existing: string | undefined): string {
   const normalized = existing?.replace(/\r\n/g, "\n") ?? "";
-  const lines = normalized === "" ? [] : normalized.replace(/\n$/, "").split("\n");
+  if (normalized.trim() === "") {
+    return `${STARTER_GITIGNORE_LINES.join("\n")}\n`;
+  }
+
+  const lines = normalized.replace(/\n$/, "").split("\n");
   const result: string[] = [];
   let inserted = false;
 

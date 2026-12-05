@@ -1,0 +1,27 @@
+{
+  "name": "@jaykingson/create",
+  "version": "0.0.1",
+  "description": "Organization templates for vp create @jaykingson.",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/JohannesKonings/vite-plus-base",
+    "directory": "packages/create"
+  },
+  "files": [
+    "README.md"
+  ],
+  "scripts": {
+    "build": "vp exec node --eval \"process.exit(0)\""
+  },
+  "createConfig": {
+    "templates": [
+      {
+        "name": "monorepo",
+        "description": "vite-plus-base monorepo (Vite+ + bingo blocks)",
+        "template": "@jaykingson/vite-plus-base",
+        "monorepo": true
+      }
+    ]
+  }
+}

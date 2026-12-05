@@ -1,6 +1,6 @@
 {
   "name": "@jaykingson/vite-plus-base",
-  "version": "0.0.14",
+  "version": "0.0.15",
   "description": "Opinionated vite-plus config wrapper for apps and libraries.",
   "license": "MIT",
   "repository": {
@@ -8,6 +8,7 @@
     "url": "https://github.com/JohannesKonings/vite-plus-base"
   },
   "bin": {
+    "vite-plus-base": "./dist/template/bin/index.mjs",
     "vite-plus-base-bingo": "./dist/template/bin/bingo.mjs",
     "vite-plus-base-template": "./dist/template/bin/index.mjs"
   },

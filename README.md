@@ -16,9 +16,19 @@ vp run devtools
 
 ## Layout
 
-| Path                      | Package                                                         |
-| ------------------------- | --------------------------------------------------------------- |
-| `packages/vite-plus-base` | `@jaykingson/vite-plus-base` — opinionated vite-plus config API |
+| Path                      | Package                                                                            |
+| ------------------------- | ---------------------------------------------------------------------------------- |
+| `packages/vite-plus-base` | `@jaykingson/vite-plus-base` — config API, Bingo template, and the `vp create` bin |
+| `packages/create`         | `@jaykingson/create` — `createConfig.templates` index for `vp create @jaykingson`  |
+
+## Create a repository
+
+```bash
+vp create @jaykingson
+vp create @jaykingson:monorepo
+```
+
+`@jaykingson/create` lists the `monorepo` template as `@jaykingson/vite-plus-base`. Vite+ runs that package's `vite-plus-base` bin, which applies the Bingo template in setup mode. Re-apply it with `vp run bingo`. The bin also accepts `--mode transition`, which a future `vp create --transition` can pass. See [docs/agents/create.md](docs/agents/create.md).
 
 ## Consumer wiring
 

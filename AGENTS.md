@@ -29,6 +29,10 @@ Type-check with `vp check` (`tsrs`). `@jaykingson/vite-plus-base` owns the `tsrs
 
 CI runner images and action versions are pinned by `@jaykingson/vite-plus-base`. Renovate does not bump them. See `docs/agents/github-actions.md`.
 
+### vp create
+
+`vp create @jaykingson` scaffolds a repository (`vp create @jaykingson:monorepo` selects it directly). `vp run bingo` re-applies the template until Vite+ passes `--transition` through to an npm template. See `docs/agents/create.md`.
+
 ### Vite DevTools
 
 `vp run devtools` starts the workspace-root dev server and prints the `/__devtools/` URL. The task and plugin come from `defineWorkspaceConfig`. The Vite Task panel lists `vp run` tasks. See `docs/agents/devtools.md`.

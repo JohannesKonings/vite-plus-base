@@ -34,8 +34,10 @@ function readCreatedFile(entry: unknown) {
 }
 
 describe("mergeViteHooksGitignore", () => {
-  it("ignores only the generated dispatcher when no gitignore exists", () => {
-    expect(mergeViteHooksGitignore(undefined)).toBe(`${VITE_HOOKS_DISPATCHER_GITIGNORE}\n`);
+  it("seeds a starter gitignore when none exists", () => {
+    expect(mergeViteHooksGitignore(undefined)).toBe(
+      `node_modules\ndist\n.pnpm-store\n*.tsbuildinfo\n${VITE_HOOKS_DISPATCHER_GITIGNORE}\n`,
+    );
   });
 
   it("replaces a directory-wide .vite-hooks ignore and keeps other lines", () => {
@@ -73,7 +75,9 @@ describe("blockGitHooks", () => {
     expect(PRE_COMMIT_COMMAND).toBe("vp staged && vpr -r test -- --changed");
     expect(hook).toEqual({ contents: preCommitHookSource(), executable: true });
     expect(hook?.contents).toBe(`${PRE_COMMIT_COMMAND}\n`);
-    expect(creation.files?.[".gitignore"]).toBe(".vite-hooks/_\n");
+    expect(creation.files?.[".gitignore"]).toBe(
+      "node_modules\ndist\n.pnpm-store\n*.tsbuildinfo\n.vite-hooks/_\n",
+    );
 
     const pkg = JSON.parse(creation.files?.["package.json"] as string);
     expect(pkg.scripts).toEqual({

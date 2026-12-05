@@ -18,6 +18,15 @@ jobs:
       - run: vp check
       - run: vp run -r test
       - run: vp run -r build
+      - name: "Publish @jaykingson/create"
+        run: |
+          VERSION=$(node -p "require('./package.json').version")
+          if pnpm view "@jaykingson/create@${VERSION}" version 2>/dev/null; then
+            echo "Already published, skipping"
+          else
+            pnpm publish --no-git-checks --access public
+          fi
+        working-directory: packages/create
       - name: "Publish @jaykingson/vite-plus-base"
         run: |
           VERSION=$(node -p "require('./package.json').version")

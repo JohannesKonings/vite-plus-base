@@ -7,6 +7,7 @@ import template from "../template/src/template.ts";
 import { GITHUB_ACTIONS_PIN_POLICY } from "../template/src/blocks/blockGitHubActionsCI/actions/pinnedActions.ts";
 import { projectDependencyCruiserConfig } from "../template/src/blocks/blockAgentSkills/dependencyCruiserConfig.ts";
 import { getPackageDependency } from "../template/src/data/packageData.ts";
+import { scaffoldViteConfigSource } from "../template/src/blocks/blockScaffoldViteConfig.ts";
 import { typescriptAgentDoc } from "../template/src/blocks/typescriptDoc.ts";
 
 const stratumTemplate = template as unknown as Template;
@@ -333,6 +334,32 @@ describe("vite-plus-base-template", () => {
     ).toContain("setup-matt-pocock-skills");
   });
 
+  it("writes a starter vite config when the repository has none", async () => {
+    const creation = await produceTemplate(stratumTemplate, {
+      mode: "setup",
+      options: templateOptions,
+      files: {
+        "package.json": existingPackageJson,
+      },
+    } as unknown as Parameters<typeof produceTemplate>[1]);
+
+    expect(creation.files?.["vite.config.ts"]).toBe(scaffoldViteConfigSource);
+  });
+
+  it("leaves an existing vite.config.ts in place", async () => {
+    const viteConfig = `export default { test: { passWithNoTests: false } };\n`;
+    const creation = await produceTemplate(stratumTemplate, {
+      mode: "transition",
+      options: templateOptions,
+      files: {
+        "package.json": existingPackageJson,
+        "vite.config.ts": viteConfig,
+      },
+    } as unknown as Parameters<typeof produceTemplate>[1]);
+
+    expect(creation.files?.["vite.config.ts"]).toBeUndefined();
+  });
+
   it("uses name from defineWorkspaceConfig in vite.config.ts", async () => {
     const viteConfig = `import { defineWorkspaceConfig } from "@jaykingson/vite-plus-base";
 
@@ -656,6 +683,14 @@ Custom status surfaces section.
               scripts: { build: "vp pack" },
             }),
           },
+          create: {
+            "package.json": JSON.stringify({
+              name: "@acme/create-lib",
+              version: "0.0.1",
+              bin: { "create-lib": "./dist/bin.mjs" },
+              scripts: { build: "vp pack" },
+            }),
+          },
         },
       },
     } as unknown as Parameters<typeof produceTemplate>[1]);
@@ -668,7 +703,10 @@ Custom status surfaces section.
 
     expect(releaseWorkflow).toContain("id-token: write");
     expect(releaseWorkflow).toContain("Publish @acme/lib");
+    expect(releaseWorkflow).toContain("Publish @acme/create-lib");
     expect(releaseWorkflow).toContain("pnpm publish --no-git-checks --access public");
+    expect(releaseWorkflow).toContain("working-directory: packages/lib");
+    expect(releaseWorkflow).toContain("working-directory: packages/create");
     expect(
       readNestedFile(creation.files as Record<string, unknown>, [
         "docs",
