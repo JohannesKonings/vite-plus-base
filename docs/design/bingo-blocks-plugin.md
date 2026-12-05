@@ -6,13 +6,13 @@ Design only. `vp run bingo` does not load these plugins yet. Do not add a `viteP
 
 Source: `docs/design/bingo-plugins.architecture.json`. The same drawing is `docs/design/bingo-plugins.svg`.
 
-A toolbox ships one npm package, for example `cdk-toolbox`. Blocks live in that package, one folder per block, authored like create-typescript-app's `blockESLintPlugin.ts`. The package exports each block and one preset that collects them, from a subpath:
+A toolbox ships one npm package, for example `example-toolbox`. Blocks live in that package, one folder per block, authored like create-typescript-app's `blockESLintPlugin.ts`. The package exports each block and one preset that collects them, from a subpath:
 
 ```ts
-import { cdkToolbox, blockCdkPreflight } from "cdk-toolbox/bingo-blocks";
+import { exampleToolbox, blockExampleTool } from "example-toolbox/bingo-blocks";
 ```
 
-`cdk-toolbox/bingo-blocks` is the export the consumer imports. The preset is a function, `cdkToolbox()`, so it can take options the way a Vite plugin does.
+`example-toolbox/bingo-blocks` is the export the consumer imports. The preset is a function, `exampleToolbox()`, so it can take options the way a Vite plugin does.
 
 ## Config levels
 
@@ -28,21 +28,21 @@ There is no `definePackageConfig`. Do not use `defineProject` (that name is Vite
 All four accept `bingo.plugins`. `defineWorkspaceConfig` keeps the `bingo` fields it already parses (`blockPackageJson`, `blockAgentSkills`, `blockGitHubActionsCI`).
 
 ```ts
-// apps/cdk-app-ephemeral/vite.config.ts
+// apps/web/vite.config.ts
 export default defineApplicationConfig({
   bingo: {
-    plugins: [cdkToolbox()],
+    plugins: [exampleToolbox()],
   },
 });
 ```
 
-Workspace plugins write root files only. A plugin listed on a package config writes only into that package. `cdk-preflight` in `apps/cdk-app-ephemeral/vite.config.ts` updates that app's `package.json`, not the root and not a sibling app.
+Workspace plugins write root files only. A plugin listed on a package config writes only into that package. `example-tool` in `apps/web/vite.config.ts` updates that app's `package.json`, not the root and not a sibling app.
 
 ## Plugins shape
 
 `bingo.plugins` is one plugin or an array, nested arrays allowed, the same shape as Vite's `plugins`. Falsy entries are skipped.
 
-A plugin is a Stratum block, a Stratum preset, or a call that returns one (`cdkToolbox({ accounts: ["dev"] })`, `cdkPreflight()`). Options are arguments to that function. The first slice has no `[plugin, options]` tuple.
+A plugin is a Stratum block, a Stratum preset, or a call that returns one (`exampleToolbox({ flags: ["dev"] })`, `blockExampleTool()`). Options are arguments to that function. The first slice has no `[plugin, options]` tuple.
 
 Merge order for one `vp run bingo` run:
 
@@ -54,8 +54,8 @@ Merge order for one `vp run bingo` run:
 
 ```ts
 bingo: {
-  plugins: [cdkToolbox()],
-  exclude: [blockCdkPreflight],
+  plugins: [exampleToolbox()],
+  exclude: [blockExampleTool],
 }
 ```
 
@@ -86,12 +86,12 @@ Decided. A block declares that a dependency is used, with a range. The specifier
   "version": 1,
   "dependencies": [
     {
-      "name": "aws-cdk-lib",
-      "range": "^2.0.0",
+      "name": "example-tool",
+      "range": "^1.0.0",
       "level": "package",
-      "package": "apps/cdk-app-ephemeral",
-      "plugin": "cdk-toolbox",
-      "block": "cdk-preflight",
+      "package": "apps/web",
+      "plugin": "example-toolbox",
+      "block": "example-tool",
       "status": "added"
     }
   ]
@@ -116,16 +116,16 @@ Peer dependency for a toolbox: `@jaykingson/vite-plus-base` at `>=` the release 
 
 ## Testing
 
-A toolbox test imports its preset from the package source and produces it with `base` from `@jaykingson/vite-plus-base/bingo` against a temp directory. It does not load the toolbox repo's root `vite.config.ts` and it does not alias that file. The cdk-toolbox #4 approach (alias the root config so a test can see blocks) is not required.
+A toolbox test imports its preset from the package source and produces it with `base` from `@jaykingson/vite-plus-base/bingo` against a temp directory. It does not load the toolbox repo's root `vite.config.ts` and it does not alias that file. Aliasing the root config so a test can see blocks is not required.
 
 An integration fixture is a small directory whose package `vite.config.ts` lists the preset, run with `vp run bingo`. That fixture is not the toolbox's own root config.
 
 ## Rollout
 
 1. Approve this design.
-2. Release `@jaykingson/vite-plus-base` with the API above.
-3. Publish `cdk-toolbox` as one package, with `cdk-toolbox/bingo-blocks`.
-4. Point `apps/cdk-account-setup`, `apps/cdk-app-ephemeral`, and `apps/cdk-app-non-ephemeral` at that subpath. They already depend on the toolbox with `workspace:*`. The import is the same one an external repo uses.
+2. Release the base package with the API above.
+3. Publish the toolbox as one package, with a `bingo-blocks` subpath.
+4. Point the toolbox's own apps at that subpath. They already depend on the toolbox with `workspace:*`. The import is the same one an external repo uses.
 5. External consumers depend on the published package and list the preset in the app config.
 
 ## Open questions

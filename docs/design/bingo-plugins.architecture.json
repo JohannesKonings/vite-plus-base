@@ -5,14 +5,23 @@
     "title": "Bingo plugins",
     "locale": "en",
     "output": "docs/design/bingo-plugins.html",
-    "quality_profile": "showcase"
+    "quality_profile": "showcase",
+    "legend": {
+      "entries": {
+        "backend": { "label": "Config helper" },
+        "external": { "label": "Toolbox package" },
+        "cloud": { "label": "Run step" },
+        "database": { "label": "Generated artifact" },
+        "frontend": { "label": "DevTools dock" }
+      }
+    }
   },
   "layout": { "mode": "auto" },
   "components": [
     {
       "id": "toolbox",
       "type": "external",
-      "label": "cdk-toolbox",
+      "label": "example-toolbox",
       "sublabel": "blocks and a preset"
     },
     {
@@ -35,19 +44,19 @@
     },
     {
       "id": "application",
-      "type": "frontend",
+      "type": "backend",
       "label": "defineApplicationConfig",
       "sublabel": "app defaults, no publish"
     },
     {
       "id": "bingo",
-      "type": "backend",
+      "type": "cloud",
       "label": "vp run bingo",
       "sublabel": "one root run"
     },
     {
       "id": "merge",
-      "type": "backend",
+      "type": "cloud",
       "label": "Merge presets",
       "sublabel": "base, then plugins"
     },
