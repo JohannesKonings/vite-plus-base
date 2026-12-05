@@ -1,8 +1,12 @@
+import { readFileSync } from "node:fs";
+
 import { prepareOptions, produceTemplate, type Template } from "bingo";
 import { describe, expect, it } from "vite-plus/test";
 
 import template from "../template/src/template.ts";
 import { projectDependencyCruiserConfig } from "../template/src/blocks/blockAgentSkills/dependencyCruiserConfig.ts";
+import { getPackageDependency } from "../template/src/data/packageData.ts";
+import { typescriptAgentDoc } from "../template/src/blocks/typescriptDoc.ts";
 
 const stratumTemplate = template as unknown as Template;
 
@@ -103,7 +107,7 @@ describe("vite-plus-base-template", () => {
         vite: "catalog:",
         "dependency-cruiser": "^18.5.0",
         "@types/node": "^26.6.10",
-        tsrs: "7.1.0-beta.tsrs2",
+        tsrs: getPackageDependency("tsrs"),
       },
       devEngines: {
         packageManager: {
@@ -140,6 +144,14 @@ describe("vite-plus-base-template", () => {
       ]),
     ).toContain("gh issue create");
     expect(creation.files?.["AGENTS.md"]).toContain("## Agent skills");
+    expect(creation.files?.["AGENTS.md"]).toContain("docs/agents/typescript.md");
+    expect(
+      readNestedFile(creation.files as Record<string, unknown>, [
+        "docs",
+        "agents",
+        "typescript.md",
+      ]),
+    ).toBe(typescriptAgentDoc);
     expect(creation.scripts?.[0]).toMatchObject({ commands: ["vp install"] });
     expect(creation.suggestions?.some((line) => line.includes("dependency-cruiser"))).toBe(true);
     expect(readVsCodeSettings(creation.files)).toEqual({
@@ -701,7 +713,7 @@ Custom status surfaces section.
     );
   });
 
-  it("preserves catalog tsrs dependencies during transition", async () => {
+  it("writes the tsrs pin into the pnpm catalog and keeps catalog:", async () => {
     const packageJsonWithCatalog = JSON.stringify({
       ...JSON.parse(existingPackageJson),
       devDependencies: {
@@ -710,17 +722,62 @@ Custom status surfaces section.
         tsrs: "catalog:",
       },
     });
+    const tsrs = getPackageDependency("tsrs");
 
     const creation = await produceTemplate(stratumTemplate, {
       mode: "transition",
       options: templateOptions,
       files: {
         "package.json": packageJsonWithCatalog,
+        "pnpm-workspace.yaml":
+          "packages:\n  - packages/*\ncatalog:\n  tsrs: 7.1.0-beta.tsrs1\n  vite: 1.0.0\n",
       },
     } as unknown as Parameters<typeof produceTemplate>[1]);
 
     const pkg = JSON.parse(creation.files?.["package.json"] as string);
     expect(pkg.devDependencies?.tsrs).toBe("catalog:");
     expect(pkg.devDependencies?.["@types/node"]).toBe("catalog:");
+    expect(pkg.devDependencies?.typescript).toBeUndefined();
+    expect(creation.files?.["pnpm-workspace.yaml"]).toContain(`tsrs: ${tsrs}\n`);
+    expect(creation.files?.["pnpm-workspace.yaml"]).toContain("vite: 1.0.0\n");
+    expect(creation.files?.["pnpm-workspace.yaml"]).not.toContain("tsrs1");
+  });
+
+  it("replaces a hand-pinned tsrs version and removes direct typescript", async () => {
+    const packageJsonWithTypescript = JSON.stringify({
+      ...JSON.parse(existingPackageJson),
+      dependencies: { typescript: "^5.6.0", left: "1.0.0" },
+      devDependencies: {
+        vite: "catalog:",
+        typescript: "^5.6.0",
+        tsrs: "7.1.0-beta.tsrs1",
+      },
+      optionalDependencies: { typescript: "^5.6.0" },
+    });
+
+    const creation = await produceTemplate(stratumTemplate, {
+      mode: "transition",
+      options: templateOptions,
+      files: {
+        "package.json": packageJsonWithTypescript,
+      },
+    } as unknown as Parameters<typeof produceTemplate>[1]);
+
+    const pkg = JSON.parse(creation.files?.["package.json"] as string);
+    expect(pkg.devDependencies?.tsrs).toBe(getPackageDependency("tsrs"));
+    expect(pkg.devDependencies?.typescript).toBeUndefined();
+    expect(pkg.dependencies?.typescript).toBeUndefined();
+    expect(pkg.dependencies?.left).toBe("1.0.0");
+    expect(pkg.optionalDependencies).toBeUndefined();
+    expect(
+      creation.suggestions?.some((line) => line.includes("Removed the direct typescript")),
+    ).toBe(true);
+    expect(readVsCodeSettings(creation.files)["js/ts.tsdk.path"]).toBe("./node_modules/tsrs/tsdk");
+  });
+
+  it("dogfoods the TypeScript agent doc", () => {
+    expect(
+      readFileSync(new URL("../../../docs/agents/typescript.md", import.meta.url), "utf8"),
+    ).toBe(typescriptAgentDoc);
   });
 });

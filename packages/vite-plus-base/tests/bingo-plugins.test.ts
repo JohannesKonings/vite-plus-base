@@ -8,6 +8,7 @@ import { describe, expect, it } from "vite-plus/test";
 import { bingoOptions } from "../src/bingo-options.ts";
 import { base, blockPackageJson } from "../src/bingo.ts";
 import { defineApplicationConfig, defineLibraryConfig } from "../src/index.ts";
+import { getPackageDependency } from "../template/src/data/packageData.ts";
 import { mergePluginBlocks } from "../template/src/plugins/merge-plugins.ts";
 import { runBingo } from "../template/src/plugins/run-bingo.ts";
 
@@ -88,6 +89,12 @@ describe("bingo plugins", () => {
       };
       expect(rootPackage.devDependencies?.["repo-tool"]).toBe("^1.0.0");
       expect(rootPackage.devDependencies?.vite).toBe("catalog:");
+      expect(rootPackage.devDependencies?.tsrs).toBe(getPackageDependency("tsrs"));
+      expect(
+        JSON.parse(await readFile(path.join(root, ".vscode/settings.json"), "utf8")),
+      ).toMatchObject({
+        "js/ts.tsdk.path": "./node_modules/tsrs/tsdk",
+      });
 
       const manifest = JSON.parse(
         await readFile(path.join(root, ".vite-plus-base/manifest.json"), "utf8"),
@@ -125,12 +132,64 @@ describe("bingo plugins", () => {
           status: "repo-owned",
         },
       ]);
+      expect(manifest.dependencies.filter((entry) => entry.name === "tsrs")).toEqual([
+        {
+          name: "tsrs",
+          range: getPackageDependency("tsrs"),
+          level: "workspace",
+          package: ".",
+          plugin: "@jaykingson/vite-plus-base",
+          block: "typescript",
+          status: "added",
+        },
+      ]);
       expect(manifest.dependencies.some((entry) => entry.name === "web-extra")).toBe(false);
       expect(manifest.dependencies.some((entry) => entry.package === "packages/lib")).toBe(false);
 
       const again = await readFile(path.join(root, ".vite-plus-base/manifest.json"), "utf8");
       await runBingo(root, { skipScripts: true });
       expect(await readFile(path.join(root, ".vite-plus-base/manifest.json"), "utf8")).toBe(again);
+    } finally {
+      await rm(root, { recursive: true, force: true });
+    }
+  }, 60_000);
+
+  it("drops the TypeScript and VS Code blocks when exclude names them", async () => {
+    const root = await mkdtemp(path.join(tmpdir(), "vite-plus-base-bingo-exclude-"));
+
+    try {
+      await writeFile(
+        path.join(root, "package.json"),
+        `${JSON.stringify({ name: "fixture", private: true }, null, 2)}\n`,
+      );
+      await writeFile(
+        path.join(root, "vite.config.ts"),
+        `import { defineWorkspaceConfig } from ${JSON.stringify(defineWorkspacePath)};
+
+export default defineWorkspaceConfig({
+  bingo: {
+    blockPackageJson: { name: "fixture" },
+    exclude: ["TypeScript", "VS Code"],
+  },
+});
+`,
+      );
+
+      await runBingo(root, { skipScripts: true });
+
+      const pkg = JSON.parse(await readFile(path.join(root, "package.json"), "utf8")) as {
+        devDependencies?: Record<string, string>;
+      };
+      expect(pkg.devDependencies?.tsrs).toBeUndefined();
+      expect(pkg.devDependencies?.["@types/node"]).toBeUndefined();
+      await expect(readFile(path.join(root, ".vscode/settings.json"), "utf8")).rejects.toThrow();
+
+      const manifest = JSON.parse(
+        await readFile(path.join(root, ".vite-plus-base/manifest.json"), "utf8"),
+      ) as { dependencies: Array<{ block: string; name: string }> };
+      expect(manifest.dependencies.some((entry) => entry.name === "tsrs")).toBe(false);
+      expect(manifest.dependencies.some((entry) => entry.block === "typescript")).toBe(false);
+      expect(manifest.dependencies.some((entry) => entry.block === "vs-code")).toBe(false);
     } finally {
       await rm(root, { recursive: true, force: true });
     }

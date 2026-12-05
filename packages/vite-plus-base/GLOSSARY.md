@@ -23,3 +23,7 @@ _Avoid_: Release cooldown, version maturation period
 **Publish release**:
 Publishing a package version from this repository to a registry (for example on push to `main`).
 _Avoid_: Minimum release age, upstream release
+
+**tsrs pin**:
+The exact `tsrs` build this package tests with. Bingo writes that build into a consumer's root devDependencies or pnpm catalog.
+_Avoid_: typescript dependency, hand pin

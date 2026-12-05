@@ -1,6 +1,6 @@
 {
   "name": "@jaykingson/vite-plus-base",
-  "version": "0.0.12",
+  "version": "0.0.13",
   "description": "Opinionated vite-plus config wrapper for apps and libraries.",
   "license": "MIT",
   "repository": {
@@ -65,6 +65,7 @@
     "vite-plus": "catalog:"
   },
   "peerDependencies": {
+    "tsrs": "7.1.0-beta.tsrs2",
     "vite-plus": ">=1.0.0"
   }
 }

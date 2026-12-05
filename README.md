@@ -28,6 +28,8 @@ Link from a sibling checkout (example: `tanstack-aws`):
 "@jaykingson/vite-plus-base": "link:../../vite-plus-base/packages/vite-plus-base"
 ```
 
+Then run `vp run bingo` so the root picks up this package's `tsrs` pin, and type-check with `vp check`. See [docs/agents/typescript.md](docs/agents/typescript.md).
+
 Then in `vite.config.ts`:
 
 ```ts

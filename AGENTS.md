@@ -21,6 +21,10 @@ Multi-context: see `GLOSSARY-MAP.md` for per-context glossaries. See `docs/agent
 
 Toolbox blocks are listed in `bingo.plugins`. The design is `docs/design/bingo-blocks-plugin.md`. See `docs/agents/bingo-blocks.md`.
 
+### TypeScript
+
+Type-check with `vp check` (`tsrs`). `@jaykingson/vite-plus-base` owns the `tsrs` version. `vp run bingo` writes it into root devDependencies or the pnpm catalog. See `docs/agents/typescript.md`.
+
 ### Vite DevTools
 
 `vp run devtools` starts the workspace-root dev server and prints the `/__devtools/` URL. The task and plugin come from `defineWorkspaceConfig`. The Vite Task panel lists `vp run` tasks. See `docs/agents/devtools.md`.
