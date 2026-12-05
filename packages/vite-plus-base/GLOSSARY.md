@@ -20,6 +20,14 @@ _Avoid_: Editor workspace, bingo workspace
 The time that must pass after a dependency version is published before it may be adopted — by an updater proposing a bump or by the package manager resolving an install.
 _Avoid_: Release cooldown, version maturation period
 
+**Repo-owned specifier**:
+The dependency version a repository already declares. Bingo keeps that specifier when a block declares the same dependency.
+_Avoid_: Pinned version, enforced range
+
+**Toolbox blocks package**:
+A package that marks `vitePlusBase.blocks` and exports Stratum blocks for `vp run bingo` to run.
+_Avoid_: Plugin list, bingo config
+
 **Publish release**:
 Publishing a package version from this repository to a registry (for example on push to `main`).
 _Avoid_: Minimum release age, upstream release

@@ -1,6 +1,6 @@
 {
   "name": "@jaykingson/vite-plus-base",
-  "version": "0.0.11",
+  "version": "0.0.12",
   "description": "Opinionated vite-plus config wrapper for apps and libraries.",
   "license": "MIT",
   "repository": {
@@ -22,12 +22,16 @@
       "types": "./dist/index.d.mts",
       "default": "./dist/index.mjs"
     },
+    "./bingo": {
+      "types": "./template/bingo.d.ts",
+      "default": "./dist/bingo.mjs"
+    },
     "./template/bin": {
-      "types": "./dist/template/bin/index.d.mts",
+      "types": "./template/bin/index.d.ts",
       "default": "./dist/template/bin/index.mjs"
     },
     "./template/bin/bingo": {
-      "types": "./dist/template/bin/bingo.d.mts",
+      "types": "./template/bin/bingo.d.ts",
       "default": "./dist/template/bin/bingo.mjs"
     },
     "./package.json": "./package.json"

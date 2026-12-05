@@ -19,6 +19,27 @@ describe("package-json helpers", () => {
     );
   });
 
+  it("keeps an existing specifier, including catalog:, and adds only missing names", () => {
+    expect(
+      mergeDevDependencies(
+        { vite: "catalog:", "cdk-preflight": "1.4.0" },
+        { vite: "^8.0.0", "cdk-preflight": "^2.0.0", "example-preflight": "^2.0.0" },
+      ),
+    ).toEqual({
+      vite: "catalog:",
+      "cdk-preflight": "1.4.0",
+      "example-preflight": "^2.0.0",
+    });
+  });
+
+  it("lets an enforced name replace the repository specifier", () => {
+    expect(
+      mergeDevDependencies({ "cdk-preflight": "catalog:" }, { "cdk-preflight": "^2.0.0" }, [
+        "cdk-preflight",
+      ]),
+    ).toEqual({ "cdk-preflight": "^2.0.0" });
+  });
+
   it("adds default devEngines and engines when missing", () => {
     expect(mergeDevEngines(undefined)).toEqual(defaultDevEngines);
     expect(mergeEngines(undefined)).toEqual(defaultEngines);

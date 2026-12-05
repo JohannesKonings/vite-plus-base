@@ -35,16 +35,11 @@ const glossaryMapAddonSchema = z
   .optional();
 
 function dependencyCruiserPackageJsonAddon(packageData: Record<string, unknown> | undefined) {
-  const existingDevDependencies = packageData?.devDependencies as
-    | Record<string, string>
-    | undefined;
-
   return blockPackageJson({
     properties: {
       existingPackage: packageData,
       devDependencies: {
-        "dependency-cruiser":
-          existingDevDependencies?.["dependency-cruiser"] ?? DEPENDENCY_CRUISER_VERSION,
+        "dependency-cruiser": DEPENDENCY_CRUISER_VERSION,
       },
     },
   });
@@ -62,6 +57,7 @@ function buildAgentSetupFiles(
     issueTrackerDoc?: string;
     triageLabelsDoc?: string;
     domainDoc?: string;
+    bingoBlocksDoc?: string;
   },
   preserveDocs: boolean,
 ) {
@@ -79,6 +75,9 @@ function buildAgentSetupFiles(
   }
   if (props.domainDoc) {
     skip.add("domain.md");
+  }
+  if (props.bingoBlocksDoc) {
+    skip.add("bingo-blocks.md");
   }
 
   const agents = Object.fromEntries(
@@ -107,6 +106,7 @@ function blockAgentSkillsCreation({
     issueTrackerDoc?: string;
     triageLabelsDoc?: string;
     domainDoc?: string;
+    bingoBlocksDoc?: string;
     glossaryMapMd?: string;
     glossaryMap?: Record<string, GlossaryMapEntry>;
   };
@@ -176,6 +176,7 @@ export const blockAgentSkills = base.createBlock({
     issueTrackerDoc: z.string().optional(),
     triageLabelsDoc: z.string().optional(),
     domainDoc: z.string().optional(),
+    bingoBlocksDoc: z.string().optional(),
     glossaryMapMd: z.string().optional(),
     glossaryMap: glossaryMapAddonSchema,
   },
@@ -187,6 +188,7 @@ export const blockAgentSkills = base.createBlock({
     const issueTrackerDoc = intakeFile(files, ["docs", "agents", "issue-tracker.md"])?.[0];
     const triageLabelsDoc = intakeFile(files, ["docs", "agents", "triage-labels.md"])?.[0];
     const domainDoc = intakeFile(files, ["docs", "agents", "domain.md"])?.[0];
+    const bingoBlocksDoc = intakeFile(files, ["docs", "agents", "bingo-blocks.md"])?.[0];
 
     if (
       !packageData &&
@@ -195,7 +197,8 @@ export const blockAgentSkills = base.createBlock({
       !glossaryMapMd &&
       !issueTrackerDoc &&
       !triageLabelsDoc &&
-      !domainDoc
+      !domainDoc &&
+      !bingoBlocksDoc
     ) {
       return undefined;
     }
@@ -210,6 +213,7 @@ export const blockAgentSkills = base.createBlock({
       ...(issueTrackerDoc ? { issueTrackerDoc } : {}),
       ...(triageLabelsDoc ? { triageLabelsDoc } : {}),
       ...(domainDoc ? { domainDoc } : {}),
+      ...(bingoBlocksDoc ? { bingoBlocksDoc } : {}),
     };
   },
   produce(context) {

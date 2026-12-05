@@ -1,5 +1,5 @@
 const AGENT_SKILLS_HEADER = "## Agent skills";
-const CANONICAL_SUBSECTIONS = ["Issue tracker", "Triage labels", "Domain docs"];
+const CANONICAL_SUBSECTIONS = ["Issue tracker", "Triage labels", "Domain docs", "Bingo blocks"];
 
 function canonicalSubsection(title: string, multiContext: boolean) {
   const domainSummary = multiContext
@@ -21,6 +21,11 @@ Canonical triage labels: \`needs-triage\`, \`needs-info\`, \`ready-for-agent\`, 
       return `### Domain docs
 
 ${domainSummary} See \`docs/agents/domain.md\`.
+`;
+    case "Bingo blocks":
+      return `### Bingo blocks
+
+Toolbox packages marked with \`vitePlusBase.blocks\` are loaded by \`vp run bingo\`. Author blocks with \`@jaykingson/vite-plus-base/bingo\`. See \`docs/agents/bingo-blocks.md\`.
 `;
     default:
       return "";

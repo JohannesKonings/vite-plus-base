@@ -1,0 +1,23 @@
+{
+  "version": 1,
+  "dependencies": [
+    {
+      "name": "@types/node",
+      "range": "^26.6.10",
+      "owner": "base:typescript",
+      "status": "repo-owned"
+    },
+    {
+      "name": "dependency-cruiser",
+      "range": "^18.5.0",
+      "owner": "base:agent-skills",
+      "status": "repo-owned"
+    },
+    {
+      "name": "tsrs",
+      "range": "7.1.0-beta.tsrs2",
+      "owner": "base:typescript",
+      "status": "repo-owned"
+    }
+  ]
+}

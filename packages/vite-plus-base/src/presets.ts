@@ -5,6 +5,8 @@ import { fileURLToPath } from "node:url";
 import { DevTools } from "@vitejs/devtools";
 import type { Plugin, PluginOption, ViteUserConfig } from "vite-plus";
 
+import { vitePlusBaseDevtoolsPlugin } from "./dependency-panel.ts";
+
 // Vite's `devtools` option imports `@vitejs/devtools` from vite-plus-core.
 // That import cannot see a dependency of this package. Importing here resolves
 // both packages from `@jaykingson/vite-plus-base`, and `cwd` is this package
@@ -112,7 +114,7 @@ export const workspaceDefaults: ViteUserConfig = {
     jsPlugins: [{ name: "vite-plus", specifier: "vite-plus/oxlint-plugin" }],
     rules: { "vite-plus/prefer-vite-plus-imports": "error" },
   },
-  plugins: [workspaceDevtools(), devtoolsUrlPlugin()],
+  plugins: [workspaceDevtools(), devtoolsUrlPlugin(), vitePlusBaseDevtoolsPlugin()],
   run: {
     cache: true,
     tasks: {
