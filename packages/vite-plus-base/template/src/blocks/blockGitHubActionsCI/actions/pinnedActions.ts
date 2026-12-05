@@ -1,0 +1,34 @@
+/**
+ * Third-party actions this template generates.
+ * Each pin is the newest stable release that was at least 2 days old
+ * when the base maintainer last upgraded it.
+ * Workflows reference the commit. The version comment is the release tag.
+ */
+export interface ActionPin {
+  sha: string;
+  version: string;
+  released: string;
+}
+
+export const PINNED_ACTIONS = {
+  "actions/checkout": {
+    sha: "3d3c42e5aac5ba805825da76410c181273ba90b1",
+    version: "v7.0.1",
+    released: "2026-07-20",
+  },
+  "voidzero-dev/setup-vp": {
+    sha: "cab1ab9eaff52d4857875f4f2c016e36af8f2c76",
+    version: "v1.22.0",
+    released: "2026-10-23",
+  },
+} as const satisfies Record<string, ActionPin>;
+
+export type PinnedAction = keyof typeof PINNED_ACTIONS;
+
+export const GITHUB_ACTIONS_PIN_POLICY =
+  "vite-plus-base pins GitHub Actions and runner images deliberately. Renovate does not bump the github-actions manager or runner images. The base maintainer upgrades them in a deliberate PR after a release is at least 2 days old.";
+
+export function formatPinnedUses(action: PinnedAction): string {
+  const pin = PINNED_ACTIONS[action];
+  return `${action}@${pin.sha} # ${pin.version}`;
+}

@@ -9,7 +9,7 @@ function verificationSteps(workspaceShape: WorkspaceShape) {
   const buildCommand = workspaceShape === "package-workspace" ? "vp run -r build" : "vp build";
 
   return [
-    { uses: resolveUses("actions/checkout", "v7") },
+    { uses: resolveUses("actions/checkout") },
     { uses: "./.github/actions/prepare" },
     { run: "vp install --frozen-lockfile" },
     { run: "vp check" },

@@ -1,5 +1,11 @@
 const AGENT_SKILLS_HEADER = "## Agent skills";
-const CANONICAL_SUBSECTIONS = ["Issue tracker", "Triage labels", "Domain docs", "TypeScript"];
+const CANONICAL_SUBSECTIONS = [
+  "Issue tracker",
+  "Triage labels",
+  "Domain docs",
+  "TypeScript",
+  "GitHub Actions",
+];
 
 function canonicalSubsection(title: string, multiContext: boolean) {
   const domainSummary = multiContext
@@ -26,6 +32,11 @@ ${domainSummary} See \`docs/agents/domain.md\`.
       return `### TypeScript
 
 Type-check with \`vp check\` (\`tsrs\`). \`@jaykingson/vite-plus-base\` owns the \`tsrs\` version. \`vp run bingo\` writes it into root devDependencies or the pnpm catalog. See \`docs/agents/typescript.md\`.
+`;
+    case "GitHub Actions":
+      return `### GitHub Actions
+
+CI runner images and action versions are pinned by \`@jaykingson/vite-plus-base\`. Renovate does not bump them. See \`docs/agents/github-actions.md\`.
 `;
     default:
       return "";
