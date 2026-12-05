@@ -28,7 +28,15 @@ vp create @jaykingson
 vp create @jaykingson:monorepo
 ```
 
-`@jaykingson/create` lists the `monorepo` template as `@jaykingson/vite-plus-base`. Vite+ runs that package's `vite-plus-base` bin, which applies the Bingo template in setup mode. Re-apply it with `vp run bingo`. The bin also accepts `--mode transition`, which a future `vp create --transition` can pass. See [docs/agents/create.md](docs/agents/create.md).
+`@jaykingson/create` lists the `monorepo` template as `@jaykingson/vite-plus-base`. Vite+ runs that package's `vite-plus-base` bin, which applies the Bingo template in setup mode. Re-apply it with `vp run bingo`. The bin also accepts `--mode transition`, which a future `vp create --transition` can pass.
+
+Select a known plugin when you create the repository. Vite+ 1.7 forwards arguments after `--` to the bin. On a terminal, omitting the flag opens a multiselect.
+
+```bash
+vp create @jaykingson:monorepo -- --plugins cdk-toolbox --directory aws-ops
+```
+
+`cdk-toolbox` is wired into `apps/cdk-toolbox/vite.config.ts`. The plugin list lives in `@jaykingson/vite-plus-base`, not in the create manifest. See [docs/agents/create.md](docs/agents/create.md).
 
 ## Consumer wiring
 
