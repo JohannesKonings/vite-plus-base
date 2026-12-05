@@ -4,11 +4,40 @@ import { prepareOptions, produceTemplate, type Template } from "bingo";
 import { describe, expect, it } from "vite-plus/test";
 
 import template from "../template/src/template.ts";
+import { GITHUB_ACTIONS_PIN_POLICY } from "../template/src/blocks/blockGitHubActionsCI/actions/pinnedActions.ts";
 import { projectDependencyCruiserConfig } from "../template/src/blocks/blockAgentSkills/dependencyCruiserConfig.ts";
 import { getPackageDependency } from "../template/src/data/packageData.ts";
 import { typescriptAgentDoc } from "../template/src/blocks/typescriptDoc.ts";
 
 const stratumTemplate = template as unknown as Template;
+
+function parseRenovateJson(source: string) {
+  const withoutComments = source
+    .split("\n")
+    .filter((line) => !/^\s*\/\//.test(line))
+    .join("\n");
+  return JSON.parse(withoutComments) as {
+    $schema: string;
+    extends: string[];
+    minimumReleaseAge: string;
+    packageRules: Array<Record<string, unknown>>;
+    vulnerabilityAlerts: { enabled: boolean };
+  };
+}
+
+const pinnedActionRules = [
+  {
+    description: GITHUB_ACTIONS_PIN_POLICY,
+    matchManagers: ["github-actions"],
+    enabled: false,
+  },
+  {
+    description:
+      "Runner images (runs-on) are pinned by vite-plus-base to an explicit image. Renovate does not bump github-runners.",
+    matchDatasources: ["github-runners"],
+    enabled: false,
+  },
+];
 
 function readVsCodeSettings(files: { ".vscode"?: unknown } | undefined) {
   const vscodeDirectory = files?.[".vscode"];
@@ -578,15 +607,30 @@ Custom status surfaces section.
     ]);
 
     expect(ciWorkflow).toContain("name: CI");
+    expect(ciWorkflow).toContain("runs-on: ubuntu-24.04");
+    expect(ciWorkflow).not.toContain("ubuntu-latest");
+    expect(ciWorkflow).toContain(
+      "uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1",
+    );
     expect(ciWorkflow).toContain("uses: ./.github/actions/prepare");
     expect(ciWorkflow).toContain("vp install --frozen-lockfile");
     expect(ciWorkflow).toContain("vp check");
     expect(ciWorkflow).toContain("vp test");
     expect(ciWorkflow).toContain("vp build");
     expect(ciWorkflow).not.toContain("pnpm/action-setup");
-    expect(prepareAction).toContain("voidzero-dev/setup-vp@v1.21.1");
+    expect(prepareAction).toContain(
+      "voidzero-dev/setup-vp@cab1ab9eaff52d4857875f4f2c016e36af8f2c76 # v1.22.0",
+    );
     expect(prepareAction).toContain('cache: "true"');
     expect(prepareAction).toContain('run-install: "false"');
+    expect(
+      readNestedFile(creation.files as Record<string, unknown>, [
+        "docs",
+        "agents",
+        "github-actions.md",
+      ]),
+    ).toContain("at least 2 days old");
+    expect(creation.files?.["AGENTS.md"]).toContain("docs/agents/github-actions.md");
     expect(
       readNestedFile(creation.files as Record<string, unknown>, [
         ".github",
@@ -643,7 +687,7 @@ Custom status surfaces section.
       },
     } as unknown as Parameters<typeof produceTemplate>[1]);
 
-    const renovateJson = JSON.parse(creation.files?.["renovate.json"] as string);
+    const renovateJson = parseRenovateJson(creation.files?.["renovate.json"] as string);
     expect(renovateJson).toEqual({
       $schema: "https://docs.renovatebot.com/renovate-schema.json",
       extends: ["config:recommended", "group:vitePlus"],
@@ -654,11 +698,18 @@ Custom status surfaces section.
           matchPackageNames: ["@jaykingson/vite-plus-base"],
           minimumReleaseAge: null,
         },
+        ...pinnedActionRules,
       ],
       vulnerabilityAlerts: { enabled: true },
     });
     expect(creation.files?.["pnpm-workspace.yaml"]).toBe(
       "minimumReleaseAge: 2880\nminimumReleaseAgeStrict: true\nminimumReleaseAgeExclude:\n  - '@jaykingson/vite-plus-base'\n",
+    );
+    expect(creation.files?.["renovate.json"]).toContain(
+      "// vite-plus-base pins GitHub Actions and runner images deliberately.",
+    );
+    expect(creation.files?.["renovate.json"]).toContain(
+      "// Runner images (runs-on) are pinned by vite-plus-base to an explicit image.",
     );
     expect(creation.files?.["dependabot.yml"]).toBeUndefined();
   });
@@ -676,7 +727,7 @@ Custom status surfaces section.
     expect(creation.files?.["pnpm-workspace.yaml"]).toBe(
       "minimumReleaseAge: 2880\nminimumReleaseAgeStrict: true\nminimumReleaseAgeExclude:\n  - '@jaykingson/vite-plus-base'\n\npackages:\n  - packages/*\n",
     );
-    expect(JSON.parse(creation.files?.["renovate.json"] as string).minimumReleaseAge).toBe(
+    expect(parseRenovateJson(creation.files?.["renovate.json"] as string).minimumReleaseAge).toBe(
       "2 days",
     );
   });
@@ -697,7 +748,7 @@ Custom status surfaces section.
       },
     } as unknown as Parameters<typeof produceTemplate>[1]);
 
-    const renovateJson = JSON.parse(creation.files?.["renovate.json"] as string);
+    const renovateJson = parseRenovateJson(creation.files?.["renovate.json"] as string);
     expect(renovateJson.extends).toEqual(["config:recommended", "group:vitePlus"]);
     expect(renovateJson.minimumReleaseAge).toBe("2 days");
     expect(renovateJson.packageRules).toEqual([
@@ -706,6 +757,7 @@ Custom status surfaces section.
         matchPackageNames: ["@jaykingson/vite-plus-base"],
         minimumReleaseAge: null,
       },
+      ...pinnedActionRules,
     ]);
     expect(renovateJson.vulnerabilityAlerts).toEqual({ enabled: true });
     expect(creation.files?.["pnpm-workspace.yaml"]).toBe(

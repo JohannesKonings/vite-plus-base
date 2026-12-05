@@ -40,7 +40,7 @@ export function createMultiWorkflowFile({
           name: job.name,
           "runs-on": DEFAULT_RUNNER,
           steps: [
-            { uses: resolveUses("actions/checkout", "v7") },
+            { uses: resolveUses("actions/checkout") },
             { uses: "./.github/actions/prepare" },
             ...job.steps,
           ],

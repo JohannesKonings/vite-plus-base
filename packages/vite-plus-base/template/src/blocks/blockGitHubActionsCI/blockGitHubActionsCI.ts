@@ -8,6 +8,7 @@ import { intakeWorkspaceBingo } from "../intake/intakeWorkspaceBingo.ts";
 import { createPrepareAction } from "./actions/createPrepareAction.ts";
 import { DEFAULT_SETUP_VP_VERSION } from "./constants.ts";
 import { createCiReleaseDoc } from "./docs/createCiReleaseDoc.ts";
+import { createGitHubActionsDoc } from "./docs/createGitHubActionsDoc.ts";
 import { detectPublishablePackages, type PackageManifest } from "./detectPublishablePackages.ts";
 import { detectWorkspaceShape, type WorkspaceShape } from "../intake/detectWorkspaceShape.ts";
 import { createCiWorkflow } from "./workflows/createCiWorkflow.ts";
@@ -80,15 +81,12 @@ function blockGitHubActionsCICreation({
         },
         workflows: workflowFiles,
       },
-      ...(emitRelease
-        ? {
-            docs: {
-              agents: {
-                "ci-release.md": createCiReleaseDoc(),
-              },
-            },
-          }
-        : {}),
+      docs: {
+        agents: {
+          "github-actions.md": createGitHubActionsDoc(),
+          ...(emitRelease ? { "ci-release.md": createCiReleaseDoc() } : {}),
+        },
+      },
     },
     suggestions: emitRelease
       ? [
