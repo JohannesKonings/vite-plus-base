@@ -234,6 +234,8 @@ catalogs:
 
 overrides:
   vite@*: npm:@voidzero-dev/vite-plus-core@8.3.8000
+  vitest@*: 5.1.0
+  '@vitest/ui@*': 5.1.0
 
 importers:
 
@@ -281,12 +283,18 @@ importers:
       '@vitejs/devtools-vitest':
         specifier: 'catalog:'
         version: 0.9.1(@devframes/agentic@1.4.0)(@vitejs/devtools@0.9.1)(@vitest/browser-preview@5.1.0)(@vitest/ui@5.1.0)(@voidzero-dev/vite-plus-core@8.3.8000)(cac@7.1.1)(crossws@0.4.17(srvx@1.0.8))(srvx@1.0.8)(vitest@5.1.0)
+      '@vitest/ui':
+        specifier: 5.1.0
+        version: 5.1.0(@vitejs/devtools@0.9.1)(@vitest/browser-preview@5.1.0)(@voidzero-dev/vite-plus-core@8.3.8000)(vitest@5.1.0)
       bingo:
         specifier: 'catalog:'
         version: 0.16.2(zod@4.6.7)
       bingo-stratum:
         specifier: 'catalog:'
         version: 0.11.1(bingo-fs@0.8.0)(bingo-systems@0.9.1)(bingo@0.16.2(zod@4.6.7))(zod@4.6.7)
+      vitest:
+        specifier: 5.1.0
+        version: 5.1.0(@types/node@26.6.11)(@vitejs/devtools@0.9.1)(@vitest/browser-preview@5.1.0)(@vitest/ui@5.1.0)(@voidzero-dev/vite-plus-core@8.3.8000)
       zod:
         specifier: 'catalog:'
         version: 4.6.7
@@ -1122,7 +1130,7 @@ packages:
   '@vitejs/devtools-vitest@0.9.1':
     resolution: {integrity: sha512-ebmOM7gl+WqQeQ8lYTsmUyzvJ6VRXs2CEB3nYQ3nRZUVRhEEY5jFgmPQ6SjfIfhKjLHxjtPXvfhQSSP8Gk+Imw==}
     peerDependencies:
-      vitest: '*'
+      vitest: 5.1.0
     peerDependenciesMeta:
       vitest:
         optional: true

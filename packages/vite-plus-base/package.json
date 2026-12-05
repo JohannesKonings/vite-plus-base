@@ -48,8 +48,10 @@
     "@vitejs/devtools-vite": "catalog:",
     "@vitejs/devtools-vite-task": "catalog:",
     "@vitejs/devtools-vitest": "catalog:",
+    "@vitest/ui": "catalog:",
     "bingo": "catalog:",
     "bingo-stratum": "catalog:",
+    "vitest": "catalog:",
     "zod": "catalog:"
   },
   "devDependencies": {
