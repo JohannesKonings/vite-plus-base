@@ -1,0 +1,178 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "Bingo plugins",
+    "locale": "en",
+    "output": "docs/design/bingo-plugins.html",
+    "quality_profile": "showcase",
+    "legend": {
+      "entries": {
+        "backend": { "label": "Config helper" },
+        "external": { "label": "Toolbox package" },
+        "cloud": { "label": "Run step" },
+        "database": { "label": "Generated artifact" },
+        "frontend": { "label": "DevTools dock" }
+      }
+    }
+  },
+  "layout": { "mode": "auto" },
+  "components": [
+    {
+      "id": "toolbox",
+      "type": "external",
+      "label": "example-toolbox",
+      "sublabel": "blocks and a preset"
+    },
+    {
+      "id": "workspace",
+      "type": "backend",
+      "label": "defineWorkspaceConfig",
+      "sublabel": "root, repo-wide files"
+    },
+    {
+      "id": "generic",
+      "type": "backend",
+      "label": "defineConfig",
+      "sublabel": "generic package"
+    },
+    {
+      "id": "library",
+      "type": "backend",
+      "label": "defineLibraryConfig",
+      "sublabel": "pack, exports, publish"
+    },
+    {
+      "id": "application",
+      "type": "backend",
+      "label": "defineApplicationConfig",
+      "sublabel": "app defaults, no publish"
+    },
+    {
+      "id": "bingo",
+      "type": "cloud",
+      "label": "vp run bingo",
+      "sublabel": "one root run"
+    },
+    {
+      "id": "merge",
+      "type": "cloud",
+      "label": "Merge presets",
+      "sublabel": "base, then plugins"
+    },
+    {
+      "id": "files",
+      "type": "database",
+      "label": "Written files",
+      "sublabel": "existing specifier wins"
+    },
+    {
+      "id": "manifest",
+      "type": "database",
+      "label": "manifest.json",
+      "sublabel": ".vite-plus-base"
+    },
+    {
+      "id": "dock",
+      "type": "frontend",
+      "label": "Vite+ Base",
+      "sublabel": "DevTools dock"
+    }
+  ],
+  "boundaries": [
+    {
+      "kind": "region",
+      "label": "Config levels",
+      "wraps": ["workspace", "generic", "library", "application"]
+    },
+    {
+      "kind": "region",
+      "label": "Single bingo run",
+      "wraps": ["bingo", "merge"]
+    }
+  ],
+  "connections": [
+    {
+      "id": "library-defaults",
+      "from": "library",
+      "to": "generic",
+      "label": "library defaults"
+    },
+    {
+      "id": "app-defaults",
+      "from": "application",
+      "to": "generic",
+      "label": "app defaults"
+    },
+    {
+      "id": "plugins-root",
+      "from": "toolbox",
+      "to": "workspace",
+      "label": "list plugins",
+      "variant": "emphasis"
+    },
+    {
+      "id": "plugins-package",
+      "from": "toolbox",
+      "to": "generic",
+      "label": "list plugins"
+    },
+    {
+      "id": "load-root",
+      "from": "workspace",
+      "to": "bingo",
+      "label": "root config"
+    },
+    {
+      "id": "load-packages",
+      "from": "generic",
+      "to": "bingo",
+      "label": "package configs"
+    },
+    {
+      "id": "run-merge",
+      "from": "bingo",
+      "to": "merge",
+      "label": "load vite.config.ts"
+    },
+    {
+      "id": "write-files",
+      "from": "merge",
+      "to": "files",
+      "label": "write files",
+      "variant": "emphasis"
+    },
+    {
+      "id": "write-manifest",
+      "from": "merge",
+      "to": "manifest",
+      "label": "record owners"
+    },
+    {
+      "id": "read-dock",
+      "from": "manifest",
+      "to": "dock",
+      "label": "read"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "Merge order",
+      "items": [
+        "Base preset, then workspace plugins, then that package's plugins",
+        "exclude runs last and can drop one block",
+        "Two different ranges for one name throw"
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "Where a write lands",
+      "items": [
+        "A workspace plugin writes root files",
+        "A package plugin writes only that package",
+        "An existing specifier wins; a missing name is added"
+      ]
+    }
+  ]
+}
