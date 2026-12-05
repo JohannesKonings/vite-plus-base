@@ -4,7 +4,6 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { DevTools } from "@vitejs/devtools";
 import type { Plugin, PluginOption, ViteUserConfig } from "vite-plus";
-import { vitePlusVitestPanel } from "./vitest-panel.ts";
 
 // Vite's `devtools` option imports `@vitejs/devtools` from vite-plus-core.
 // That import cannot see a dependency of this package. Importing here resolves
@@ -68,9 +67,6 @@ function workspaceDevtools(): PluginOption {
   return DevTools({
     cwd: basePackageRoot(),
     embeddedVisibility: "passive",
-    // The built-in Vitest launcher only appears when `vitest` resolves at the
-    // Vite root. This package starts Vite+'s bundled Vitest instead.
-    builtinDevTools: { integrations: { vitest: false } },
   }).then(limitDevtoolsToServe);
 }
 
@@ -116,7 +112,7 @@ export const workspaceDefaults: ViteUserConfig = {
     jsPlugins: [{ name: "vite-plus", specifier: "vite-plus/oxlint-plugin" }],
     rules: { "vite-plus/prefer-vite-plus-imports": "error" },
   },
-  plugins: [workspaceDevtools(), vitePlusVitestPanel(), devtoolsUrlPlugin()],
+  plugins: [workspaceDevtools(), devtoolsUrlPlugin()],
   run: {
     cache: true,
     tasks: {

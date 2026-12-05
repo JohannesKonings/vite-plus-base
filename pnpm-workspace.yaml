@@ -15,10 +15,6 @@ catalog:
   "@vitejs/devtools-vite": ^0.9.1
   "@vitejs/devtools-vite-task": ^0.9.1
   "@vitejs/devtools-vitest": ^0.9.1
-  # Exact Vitest that vite-plus 1.7 bundles (`vp toolchain vitest`). A range could
-  # select a different copy than `vp test`.
-  vitest: 5.1.0
-  "@vitest/ui": 5.1.0
   bingo: ^0.16.2
   publint: ^0.3.25
   tsrs: 7.1.0-beta.tsrs2
@@ -29,9 +25,6 @@ catalog:
   dependency-cruiser: ^18.8.0
 overrides:
   vite@*: "catalog:"
-  # One Vitest copy in this repo, the same version vite-plus depends on.
-  vitest@*: "catalog:"
-  "@vitest/ui@*": "catalog:"
 peerDependencyRules:
   allowAny:
     - vite

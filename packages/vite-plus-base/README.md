@@ -24,7 +24,7 @@ vp run devtools
 
 That runs `vp dev .` and prints the full `/__devtools/` URL. It does not pass `--open`, so a missing `wslview` or `xdg-open` does not log a spawn error. In a package workspace, plain `vp dev` still targets an app package. The task passes `.` so the server is the workspace root, which does not need an `index.html`. Details are written to `docs/agents/devtools.md`.
 
-The DevTools packages are `^0.9.1`, the newest release older than the 2-day minimum release age. vite-plus 1.7 peers `@vitejs/devtools` at `^0.7.1 || ^0.8.0`. This repo allows `^0.9.1` under `peerDependencyRules`. A consumer install can warn about that peer until vite-plus widens it. The Vitest dock starts `vitest` and `@vitest/ui` at `5.1.0` from this package, the Vitest version Vite+ 1.7 bundles. The workspace root does not need its own `vitest` dependency, and the panel does not install `@vitest/ui` there.
+The DevTools packages are `^0.9.1`, the newest release older than the 2-day minimum release age. vite-plus 1.7 peers `@vitejs/devtools` at `^0.7.1 || ^0.8.0`. This repo allows `^0.9.1` under `peerDependencyRules`. A consumer install can warn about that peer until vite-plus widens it. `@vitejs/devtools-vitest` peers `vitest`, which stays a dependency of the workspace that runs tests, not of this package.
 
 **First-time setup**:
 

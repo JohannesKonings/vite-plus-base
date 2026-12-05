@@ -169,8 +169,7 @@ describe("@jaykingson/vite-plus-base", () => {
     expect(names).toContain("vite:devtools");
     expect(names).toContain("vite:devtools:rolldown-ui");
     expect(names).toContain("vite:devtools:vite-ui");
-    expect(names).toContain("vite-plus-base:vitest-ui");
-    expect(names).not.toContain("vite:devtools:vitest-ui");
+    expect(names).toContain("vite:devtools:vitest-ui");
     for (const plugin of plugins) {
       if (plugin.name === "vite:devtools:rolldown-ui") {
         expect(plugin.apply).toBeUndefined();

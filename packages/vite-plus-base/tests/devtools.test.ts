@@ -1,8 +1,6 @@
-import { spawnSync } from "node:child_process";
-import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
-import { tmpdir } from "node:os";
-import { dirname, join } from "node:path";
+import { dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { produceTemplate, type Template } from "bingo";
@@ -10,7 +8,6 @@ import { describe, expect, it } from "vite-plus/test";
 
 import { devtoolsAgentDoc } from "../template/src/blocks/blockDevtools/devtoolsDoc.ts";
 import template from "../template/src/template.ts";
-import { writeVitestUiRegister } from "../src/vitest-panel.ts";
 
 const stratumTemplate = template as unknown as Template;
 
@@ -64,72 +61,6 @@ describe("Vite DevTools dependencies", () => {
     expect(isPackageExists("@vitejs/devtools-vite-task", { paths: [packageRoot] })).toBe(true);
     expect(isPackageExists("@vitejs/devtools-vite-task", { paths: [repoRoot] })).toBe(false);
   });
-
-  it("pins Vite+'s bundled Vitest on this package, not the repo root", () => {
-    const pkg = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")) as {
-      dependencies: Record<string, string>;
-    };
-    const root = JSON.parse(
-      readFileSync(new URL("../../../package.json", import.meta.url), "utf8"),
-    ) as { dependencies?: Record<string, string>; devDependencies?: Record<string, string> };
-    const catalog = readFileSync(new URL("../../../pnpm-workspace.yaml", import.meta.url), "utf8");
-    const fromPreset = createRequire(new URL("../src/presets.ts", import.meta.url));
-    const vitePlus = JSON.parse(
-      readFileSync(fromPreset.resolve("vite-plus/package.json"), "utf8"),
-    ) as {
-      dependencies: Record<string, string>;
-    };
-    const bundled = vitePlus.dependencies.vitest;
-
-    expect(bundled).toBe("5.1.0");
-    expect(pkg.dependencies.vitest).toBe("catalog:");
-    expect(pkg.dependencies["@vitest/ui"]).toBe("catalog:");
-    expect(root.dependencies?.vitest).toBeUndefined();
-    expect(root.devDependencies?.vitest).toBeUndefined();
-    expect(root.dependencies?.["@vitest/ui"]).toBeUndefined();
-    expect(root.devDependencies?.["@vitest/ui"]).toBeUndefined();
-    expect(catalog).toContain(`vitest: ${bundled}`);
-    expect(catalog).toContain(`"@vitest/ui": ${bundled}`);
-    expect(catalog).not.toContain("npm:@voidzero-dev/vite-plus-test");
-
-    const vitest = JSON.parse(readFileSync(fromPreset.resolve("vitest/package.json"), "utf8")) as {
-      version: string;
-    };
-    const ui = JSON.parse(readFileSync(fromPreset.resolve("@vitest/ui/package.json"), "utf8")) as {
-      version: string;
-    };
-    expect(vitest.version).toBe(bundled);
-    expect(ui.version).toBe(bundled);
-
-    const repoRoot = fileURLToPath(new URL("../../..", import.meta.url));
-    const devtoolsPackage = fromPreset.resolve("@vitejs/devtools/package.json");
-    const { isPackageExists } = createRequire(devtoolsPackage)("local-pkg") as {
-      isPackageExists: (name: string, options: { paths: string[] }) => boolean;
-    };
-    expect(isPackageExists("vitest", { paths: [repoRoot] })).toBe(false);
-  });
-
-  it("resolves @vitest/ui from this package outside the workspace root", () => {
-    const register = writeVitestUiRegister();
-    const directory = mkdtempSync(join(tmpdir(), "vite-plus-base-vitest-probe-"));
-    const probe = join(directory, "probe.mjs");
-    writeFileSync(
-      probe,
-      `const ui = await import("@vitest/ui/package.json", { with: { type: "json" } });
-console.log(ui.default.version);
-`,
-    );
-    const env = { PATH: process.env.PATH ?? "" };
-    const withHook = spawnSync(process.execPath, ["--import", register, probe], {
-      encoding: "utf8",
-      env,
-    });
-    expect(withHook.status, withHook.stderr || withHook.stdout).toBe(0);
-    expect(withHook.stdout.trim()).toBe("5.1.0");
-
-    const withoutHook = spawnSync(process.execPath, [probe], { encoding: "utf8", env });
-    expect(withoutHook.status).not.toBe(0);
-  });
 });
 
 describe("Vite DevTools block", () => {
@@ -160,8 +91,6 @@ export default defineWorkspaceConfig({});
     };
     expect(pkg.devDependencies["@vitejs/devtools"]).toBeUndefined();
     expect(pkg.devDependencies["@vitejs/devtools-vite-task"]).toBeUndefined();
-    expect(pkg.devDependencies.vitest).toBeUndefined();
-    expect(pkg.devDependencies["@vitest/ui"]).toBeUndefined();
     expect(pkg.devDependencies.vite).toBe("catalog:");
     expect(creation.files?.["vite.config.ts"]).toBeUndefined();
 
