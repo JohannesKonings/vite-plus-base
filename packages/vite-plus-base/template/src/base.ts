@@ -26,6 +26,12 @@ export const base = createBase({
     glossaryMap: glossaryMapSchema.describe(
       "Per-context glossary map from vite.config.ts bingo.blockAgentSkills",
     ),
+    pluginPackages: z
+      .array(z.string())
+      .optional()
+      .describe(
+        "Plugin package names configured in this repository. The bingo runner derives them from <package>/vite-plus-base imports.",
+      ),
   },
   prepare({ files, options }) {
     const packageData = files ? intakeFileAsJson(files, ["package.json"]) : undefined;
@@ -39,6 +45,7 @@ export const base = createBase({
       packageData,
       name: options.name ?? nameFromPackage ?? nameFromDirectory,
       glossaryMap: options.glossaryMap ?? workspaceBingo?.blockAgentSkills?.glossaryMap,
+      pluginPackages: options.pluginPackages,
     };
   },
 });

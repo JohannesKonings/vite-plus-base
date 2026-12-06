@@ -9,10 +9,17 @@ vp create @jaykingson:monorepo
 
 `monorepo` runs `@jaykingson/vite-plus-base`. That package's `vite-plus-base` bin applies the Bingo template in setup mode. Re-apply it in an existing repository with `vp run bingo`.
 
-Plugin choice is not a field of this manifest. The base template owns the known list (label, package, preset export, scope) and reads `--plugins` itself:
+`createConfig.plugins` is the setup multiselect, and the only place this repository names real plugin packages. Each entry is a package name and a description. The base loads `<package>/vite-plus-base` for whichever names are selected. It does not keep its own list. An empty `plugins` array makes setup ask for package names.
 
-```bash
-vp create @jaykingson:monorepo -- --plugins cdk-toolbox --directory aws-ops
+```json
+{
+  "name": "@jaykingson/cdk-toolbox",
+  "description": "CDK toolbox"
+}
 ```
 
-Further toolbox templates (for example a webapp toolbox) would be additional entries in `createConfig.templates`. They are not published yet. `cdk-toolbox` is a plugin of the monorepo template, not a separate create entry.
+```bash
+vp create @jaykingson:monorepo -- --plugins @jaykingson/cdk-toolbox --directory ops
+```
+
+Further templates (a separate `vp create` entry, not a plugin of `monorepo`) would be additional `createConfig.templates` entries. None are published yet.

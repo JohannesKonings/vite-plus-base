@@ -1,24 +1,24 @@
 # Bingo plugins
 
-`vp run bingo` loads `bingo.plugins`. Any library can export a block plugin. vite-plus-base does not depend on a particular toolbox, and it does not scan dependencies. Do not add a `vitePlusBase.blocks` marker.
+`vp run bingo` loads `bingo.plugins`. Any library can export a block plugin. vite-plus-base does not depend on a particular plugin, and it does not scan dependencies. Do not add a `vitePlusBase.blocks` marker.
 
-![Bingo plugins: base repo settings combined with any block plugin lib](bingo-plugins.png)
+![Plugin contract: the create catalog, setup, and plugin packages](bingo-plugins.png)
 
-Source: `docs/design/bingo-plugins.architecture.json`. The same drawing is `docs/design/bingo-plugins.svg`.
+Source: `docs/design/bingo-plugins.architecture.json`. The same drawing is `docs/design/bingo-plugins.svg`. It shows `@jaykingson/create` feeding `vp create`, and the base loading `<package>/vite-plus-base` from a stack of plugin packages (`Plugin packages (1..n)`, each a `definePlugin` default export). Two offset cards behind that label are drawn in the SVG. There is no known-plugin list and no short id.
 
-vite-plus-base holds the general repo settings: lint, fmt, TypeScript, CI, Renovate, hooks, and skills. A plugin lib holds domain deps, tasks, and files. Two sketches, not product names:
+vite-plus-base holds the general repo settings: lint, fmt, TypeScript, CI, Renovate, hooks, and skills. A plugin package holds domain deps, tasks, and files. Two sketches, not product names:
 
-- `block plugin lib (e.g. CDK)` exports CDK deps, tasks, and files.
-- `block plugin lib (e.g. webapp provider)` exports webapp deps, tasks, and files.
+- `example-plugin` exports one app's deps, tasks, and files.
+- a second plugin exports another app's deps, tasks, and files.
 
-`vp run bingo` combines those blocks with the base blocks. A lib ships one npm package. Blocks live in that package, one folder per block, authored like create-typescript-app's `blockESLintPlugin.ts`. The package exports each block and one preset from a subpath:
+`vp run bingo` combines those blocks with the base blocks. A plugin package is one npm package. Blocks live in that package, one folder per block, authored like create-typescript-app's `blockESLintPlugin.ts`. The package default-exports a `VitePlusBasePlugin` from `<package>/vite-plus-base`. Setup writes that preset into `bingo.plugins`:
 
 ```ts
-import { cdkBlocks, blockCdkApp } from "block-plugin-lib-cdk/bingo-blocks";
-import { webappBlocks, blockWebapp } from "block-plugin-lib-webapp/bingo-blocks";
+import examplePlugin from "@example/example-plugin/vite-plus-base";
+import anotherPlugin from "@example/another-plugin/vite-plus-base";
 ```
 
-Each preset is a function, `cdkBlocks()` or `webappBlocks()`, so it can take options the way a Vite plugin does.
+`preset` is a preset object or a function of create-time options, the same way a Vite plugin takes options. See [Plugin package contract](#plugin-package-contract).
 
 ## Config levels
 
@@ -38,7 +38,7 @@ All four accept `bingo.plugins`. `defineWorkspaceConfig` keeps the `bingo` field
 export default defineWorkspaceConfig({
   bingo: {
     blockPackageJson: { name: "repo" },
-    plugins: [cdkBlocks(), webappBlocks()],
+    plugins: [examplePlugin.preset(), webappBlocks()],
   },
 });
 
@@ -49,17 +49,17 @@ export default defineApplicationConfig({
 
 // packages/lib/vite.config.ts
 export default defineLibraryConfig({
-  bingo: { plugins: [cdkBlocks()] },
+  bingo: { plugins: [examplePlugin.preset()] },
 });
 ```
 
-Workspace plugins write root files only. A plugin listed on a package config writes only into that package. A CDK block in `packages/lib/vite.config.ts` updates that library, not the root and not `apps/web`.
+Workspace plugins write root files only. A plugin listed on a package config writes only into that package. An example-plugin block in `packages/lib/vite.config.ts` updates that library, not the root and not `apps/web`.
 
 ## Plugins shape
 
 `bingo.plugins` is one plugin or an array, nested arrays allowed, the same shape as Vite's `plugins`. Falsy entries are skipped.
 
-A plugin is a Stratum block, a Stratum preset, or a call that returns one (`cdkBlocks({ accounts: ["dev"] })`, `blockWebapp()`). Options are arguments to that function. The first slice has no `[plugin, options]` tuple.
+A plugin is a Stratum block, a Stratum preset, or a call that returns one (`examplePlugin.preset({ owner: "ada" })`, `blockWebapp()`). Options are arguments to that function. The first slice has no `[plugin, options]` tuple.
 
 Merge order for one `vp run bingo` run:
 
@@ -71,7 +71,7 @@ Merge order for one `vp run bingo` run:
 
 ```ts
 bingo: {
-  plugins: [cdkBlocks(), webappBlocks()],
+  plugins: [examplePlugin.preset(), webappBlocks()],
   exclude: [blockWebapp],
 }
 ```
@@ -115,7 +115,7 @@ Decided. A block declares that a dependency is used, with a range. The specifier
 }
 ```
 
-`level` is `workspace` or `package`. `package` is `.` for the root. `plugin` is the preset's `about.name` (the toolbox package name) or `inline` when the consumer listed a bare block. `block` is the slug of the block's `about.name`. `status` is `added` or `repo-owned`. Entries are sorted by package, name, plugin, block. Later versions may add `files` and `tasks`. Readers ignore unknown keys. The file is in the transition intake so a second run writes the same bytes.
+`level` is `workspace` or `package`. `package` is `.` for the root. `plugin` is the preset's `about.name` (the plugin package name) or `inline` when the consumer listed a bare block. `block` is the slug of the block's `about.name`. `status` is `added` or `repo-owned`. Entries are sorted by package, name, plugin, block. Later versions may add `files` and `tasks`. Readers ignore unknown keys. The file is in the transition intake so a second run writes the same bytes.
 
 The DevTools dock stays `id: vite-plus-base`, title `Vite+ Base`, `apply: "serve"`, rendered with `@vitejs/devtools` 0.9 `json-render`. One table for the manifest: package, plugin, block, declared range, current specifier from that package's `package.json`, status, drift. A declared name missing from that `package.json` is drift `missing`. A missing or unreadable manifest says to run `vp run bingo`.
 
@@ -125,22 +125,121 @@ First release of this design, and not before it is approved:
 
 - `defineApplicationConfig`.
 - Optional `bingo.plugins` and `bingo.exclude` on `defineWorkspaceConfig`, `defineConfig`, `defineLibraryConfig`, and `defineApplicationConfig`.
-- `@jaykingson/vite-plus-base/bingo` exports `base` and `blockPackageJson`. Toolbox code imports that subpath so the runner and the toolbox share one `blockPackageJson`.
+- `@jaykingson/vite-plus-base/bingo` exports `base` and `blockPackageJson`. Plugin code imports that subpath so the runner and the plugin package share one `blockPackageJson`.
 
 That is a public API change. Adding `defineApplicationConfig` and the optional fields is compatible with existing configs. The `./bingo` export has to stay stable once published.
 
 Peer dependency for a plugin lib: `@jaykingson/vite-plus-base` at `>=` the release that ships this API. Johannes still decides whether that release is `0.1.0`. This implementation bumps the patch. The commitments for a `0.1.0` would be the plugins shape, the existing-wins rule, manifest version 1, and `base.createBlock` / `base.createPreset` / `blockPackageJson({ properties: { devDependencies } })`.
 
+## Plugin package contract
+
+Approved 2026-12-05. The base defines one plugin interface and does not name any plugin package.
+
+```ts
+import { definePlugin } from "@jaykingson/vite-plus-base";
+import { base } from "@jaykingson/vite-plus-base/bingo";
+
+const notes = base.createBlock({
+  about: { name: "Example notes" },
+  produce() {
+    return { files: { "EXAMPLE.md": "# Example\n" } };
+  },
+});
+
+const examplePlugin = definePlugin({
+  apiVersion: 1,
+  id: "example-plugin",
+  description: "Example plugin blocks for one application package.",
+  directories: ["apps/example-app"],
+  options: {
+    owner: { type: "string", message: "Package owner", default: "ada" },
+  },
+  blocks: [notes],
+  preset(options) {
+    return base.createPreset({
+      about: { name: "@example/example-plugin" },
+      blocks: [notes],
+    });
+  },
+});
+
+export default examplePlugin;
+```
+
+`definePlugin` keeps the authored `preset`. A function preset stays callable with that plugin's option keys, which is what the generated `binding.preset({ ... })` typechecks against. Annotating the result as `VitePlusBasePlugin` widens the function. The stored plugin type uses a bivariant `VitePlusBasePluginPresetFunction`, so the narrower function still satisfies `VitePlusBasePlugin` at the loader.
+
+| Field         | Role                                                                                                                                                                                           |
+| ------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `apiVersion`  | `1`. Any other value fails with the supported version in the error.                                                                                                                            |
+| `id`          | Flag-safe slug. Not the package name.                                                                                                                                                          |
+| `description` | Shown in the setup multiselect.                                                                                                                                                                |
+| `blocks`      | Blocks this plugin owns. The contract test produces these.                                                                                                                                     |
+| `preset`      | A preset object, or a function of the resolved create-time options. Setup writes it on `bingo.plugins`. Same block and preset shape the runner already merges.                                 |
+| `directories` | Repo-relative package directories setup creates. Default `[id]`. `.` is the root workspace config. `packages/...` uses `defineLibraryConfig`. Every other path uses `defineApplicationConfig`. |
+| `options`     | Create-time string prompts. Each entry has `type: "string"`, `message`, and an optional `default`.                                                                                             |
+
+`blocks` and `preset` stay Stratum blocks and presets (`base.createBlock`, `base.createPreset`). Options are arguments to the preset function.
+
+### Package layout
+
+The package default-exports that object from the subpath `<package>/vite-plus-base` and peers the base:
+
+```json
+{
+  "name": "@example/example-plugin",
+  "type": "module",
+  "exports": {
+    "./vite-plus-base": "./dist/index.js"
+  },
+  "peerDependencies": {
+    "@jaykingson/vite-plus-base": ">=0.0.19"
+  }
+}
+```
+
+`--plugins` takes full package names. The base resolves `<package>/vite-plus-base` from the repository after install. It does not keep a list of packages.
+
+```bash
+vp create @jaykingson:monorepo -- --plugins @example/example-plugin --example-plugin.owner ada
+```
+
+Flag shape: `--<plugin-id>.<option> <value>` or `--<plugin-id>.<option>=<value>`. A terminal that omits the flag prompts with `message`, and uses `default` when the answer is blank. A non-terminal run uses `default`, or fails and names the flag when there is no default. `--no-plugins` selects none.
+
+The interactive multiselect reads `createConfig.plugins` from `@jaykingson/create` (`name` plus `description`). An empty list, or a missing manifest, asks for comma-separated package names instead.
+
+File paths a block writes are package-relative (`EXAMPLE.md`, `src/index.ts`) because bingo runs inside each declared directory. A repo-relative path must already sit under one of `directories`. `..`, absolute paths, and `apps/` or `packages/` paths outside those directories fail the contract test.
+
+### Release age
+
+The pnpm and Renovate minimum-release-age exclude list is derived on every bingo run. It is `@jaykingson/vite-plus-base` plus every package imported as `<package>/vite-plus-base` from the root config and from workspace package configs. Nothing else is listed.
+
+### Contract test
+
+Plugin repos import the checker from `@jaykingson/vite-plus-base/testing`, not the main entry. The main entry stays the config API. The checker pulls in no test runner.
+
+```ts
+import { assertPluginContract } from "@jaykingson/vite-plus-base/testing";
+import { fileURLToPath } from "node:url";
+
+import plugin from "./src/plugin.ts";
+
+await assertPluginContract(plugin, {
+  packageRoot: fileURLToPath(new URL("..", import.meta.url)),
+});
+```
+
+`assertPluginContract` checks the object against `VitePlusBasePlugin` (including `apiVersion`), checks the peer dependency and the `./vite-plus-base` export when `packageRoot` is set, and produces each block. A file outside the declared directories throws `PluginContractError`.
+
 ## Testing
 
-A toolbox test imports its preset from the package source and produces it with `base` from `@jaykingson/vite-plus-base/bingo` against a temp directory. It does not load the toolbox repo's root `vite.config.ts` and it does not alias that file. Aliasing the root config so a test can see blocks is not required.
+A plugin test imports its preset from the package source and produces it with `base` from `@jaykingson/vite-plus-base/bingo` against a temp directory. It does not load the plugin repo's root `vite.config.ts` and it does not alias that file. Aliasing the root config so a test can see blocks is not required.
 
-An integration fixture is a small directory whose package `vite.config.ts` lists the preset, run with `vp run bingo`. That fixture is not the toolbox's own root config.
+An integration fixture is a small directory whose package `vite.config.ts` lists the preset, run with `vp run bingo`. That fixture is not the plugin package's own root config.
 
 ## Rollout
 
 1. Release the base package with the API above.
-2. Publish a plugin lib as one package, with a `bingo-blocks` subpath.
+2. Publish a plugin package, with a `vite-plus-base` subpath (`definePlugin`, peer dependency on this package).
 3. Point that lib's own apps and libraries at that subpath. They already depend on it with `workspace:*`. The import is the same one an external repo uses.
 4. External consumers depend on the published package and list the preset in the workspace, application, or library config.
 

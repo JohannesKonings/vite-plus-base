@@ -23,7 +23,7 @@ export const foreignPackageJson = base.createBlock({
             {
               name: "web",
               private: true,
-              devDependencies: { "cdk-preflight": "^1.20.19" },
+              devDependencies: { "example-kit": "^1.20.19" },
             },
             null,
             2,

@@ -200,7 +200,7 @@ export default defineApplicationConfig({
       const webPackage = JSON.parse(
         await readFile(path.join(root, "apps/web/package.json"), "utf8"),
       ) as { devDependencies?: Record<string, string> };
-      expect(webPackage.devDependencies?.["cdk-preflight"]).toBe("^1.20.19");
+      expect(webPackage.devDependencies?.["example-kit"]).toBe("^1.20.19");
     } finally {
       await rm(root, { recursive: true, force: true });
     }

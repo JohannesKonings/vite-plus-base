@@ -30,6 +30,19 @@ export type {
   PackageConfig,
   WorkspaceConfig,
 } from "./workspace-config.ts";
+export {
+  definePlugin,
+  VITE_PLUS_BASE_PLUGIN_API_VERSION,
+  VITE_PLUS_BASE_PLUGIN_SUBPATH,
+} from "./plugin.ts";
+export type {
+  VitePlusBasePlugin,
+  VitePlusBasePluginInput,
+  VitePlusBasePluginOptions,
+  VitePlusBasePluginPreset,
+  VitePlusBasePluginPresetFunction,
+  VitePlusBasePluginStringOption,
+} from "./plugin.ts";
 
 function withoutBingo<T extends { bingo?: unknown }>(config: T): Omit<T, "bingo"> {
   const { bingo: _bingo, ...rest } = config;

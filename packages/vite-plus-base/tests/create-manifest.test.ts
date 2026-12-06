@@ -17,11 +17,12 @@ describe("@jaykingson/create", () => {
           template: string;
           monorepo?: boolean;
         }>;
+        plugins?: Array<{ name: string; description: string }>;
       };
     };
 
     expect(manifest.name).toBe("@jaykingson/create");
-    expect(manifest.version).toBe("0.0.1");
+    expect(manifest.version).toBe("0.0.2");
     expect(manifest.bin).toBeUndefined();
     expect(manifest.createConfig?.templates).toEqual([
       {
@@ -31,5 +32,12 @@ describe("@jaykingson/create", () => {
         monorepo: true,
       },
     ]);
+    const plugins = manifest.createConfig?.plugins ?? [];
+    expect(plugins.length).toBeGreaterThan(0);
+    for (const plugin of plugins) {
+      expect(plugin.name.length).toBeGreaterThan(0);
+      expect(plugin.description.length).toBeGreaterThan(0);
+      expect(plugin.name).not.toContain("example-plugin");
+    }
   });
 });

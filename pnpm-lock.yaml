@@ -265,6 +265,9 @@ importers:
 
   packages/vite-plus-base:
     dependencies:
+      '@jaykingson/create':
+        specifier: workspace:*
+        version: link:../create
       '@vitejs/devtools':
         specifier: 'catalog:'
         version: 0.9.1(@vitejs/devtools-oxc@0.9.1)(@vitejs/devtools-rolldown@0.9.1)(@vitejs/devtools-vite-task@0.9.1)(@vitejs/devtools-vite@0.9.1)(@vitejs/devtools-vitest@0.9.1)(@voidzero-dev/vite-plus-core@8.3.8000)(crossws@0.4.17(srvx@1.0.8))(srvx@1.0.8)

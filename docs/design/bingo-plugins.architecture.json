@@ -2,142 +2,140 @@
   "schema_version": 1,
   "diagram_type": "architecture",
   "meta": {
-    "title": "Bingo plugins",
+    "title": "Plugin contract",
     "locale": "en",
     "output": "docs/design/bingo-plugins.html",
     "quality_profile": "showcase",
     "legend": {
       "entries": {
-        "backend": { "label": "Config helper" },
-        "external": { "label": "Block plugin lib" },
-        "cloud": { "label": "Base repo settings" },
-        "messagebus": { "label": "Run step" },
+        "cloud": { "label": "Create catalog" },
+        "messagebus": { "label": "Setup step" },
+        "backend": { "label": "Base loader" },
         "database": { "label": "Generated artifact" },
-        "frontend": { "label": "DevTools dock" }
+        "external": { "label": "Plugin package" }
       }
     }
   },
   "layout": { "mode": "auto" },
   "components": [
     {
-      "id": "base",
+      "id": "create",
       "type": "cloud",
-      "label": "vite-plus-base",
-      "sublabel": "lint, fmt, TS, CI, Renovate, hooks, skills"
+      "label": "@jaykingson/create",
+      "sublabel": "templates + createConfig.plugins",
+      "pos": [307.5, 88],
+      "size": [224, 60]
     },
     {
-      "id": "cdk",
-      "type": "external",
-      "label": "block plugin lib (e.g. CDK)",
-      "sublabel": "CDK deps, tasks, files"
+      "id": "invoke",
+      "type": "messagebus",
+      "label": "vp create @jaykingson:monorepo",
+      "sublabel": "--plugins <pkg-a>,<pkg-b> --<plugin-id>.<option>",
+      "pos": [245, 286],
+      "size": [320, 60]
     },
     {
-      "id": "web",
-      "type": "external",
-      "label": "block plugin lib (e.g. webapp provider)",
-      "sublabel": "webapp deps, tasks, files"
-    },
-    {
-      "id": "workspace",
+      "id": "load",
       "type": "backend",
-      "label": "defineWorkspaceConfig",
-      "sublabel": "root, repo-wide files"
+      "label": "<package>/vite-plus-base",
+      "sublabel": "apiVersion, id, description, blocks, preset, directories, options",
+      "pos": [195, 414],
+      "size": [420, 72]
     },
     {
-      "id": "application",
-      "type": "backend",
-      "label": "defineApplicationConfig",
-      "sublabel": "app defaults, no publish"
+      "id": "dirs",
+      "type": "database",
+      "label": "Declared directories",
+      "sublabel": "default [id]",
+      "pos": [78, 554],
+      "size": [192, 60]
     },
     {
-      "id": "library",
-      "type": "backend",
-      "label": "defineLibraryConfig",
-      "sublabel": "pack, exports, publish"
+      "id": "plugins",
+      "type": "database",
+      "label": "bingo.plugins",
+      "sublabel": "preset(options)",
+      "pos": [301, 554],
+      "size": [208, 60]
     },
     {
-      "id": "bingo",
+      "id": "reapply",
       "type": "messagebus",
       "label": "vp run bingo",
-      "sublabel": "one root run"
+      "sublabel": "re-applies from the configs",
+      "pos": [277, 682],
+      "size": [256, 60]
     },
     {
-      "id": "merge",
-      "type": "messagebus",
-      "label": "Combine blocks",
-      "sublabel": "base plus every plugin"
-    },
-    {
-      "id": "files",
-      "type": "database",
-      "label": "Written files",
-      "sublabel": "existing specifier wins"
-    },
-    {
-      "id": "manifest",
-      "type": "database",
-      "label": "manifest.json",
-      "sublabel": ".vite-plus-base"
-    },
-    {
-      "id": "dock",
-      "type": "frontend",
-      "label": "Vite+ Base",
-      "sublabel": "DevTools dock"
+      "id": "example",
+      "type": "external",
+      "label": "Plugin packages (1..n)",
+      "sublabel": "default export: definePlugin(...)",
+      "pos": [617, 78],
+      "size": [248, 60]
     }
   ],
   "boundaries": [
     {
       "kind": "region",
-      "label": "Any lib can plug in",
-      "wraps": ["cdk", "web"]
-    },
-    {
-      "kind": "region",
-      "label": "Workspace and package configs",
-      "wraps": ["workspace", "application", "library"]
+      "label": "Setup",
+      "wraps": ["invoke", "load", "dirs", "plugins", "reapply"]
     }
   ],
   "connections": [
     {
-      "id": "cdk-root",
-      "from": "cdk",
-      "to": "workspace",
-      "label": "list at workspace",
+      "id": "catalog",
+      "from": "create",
+      "to": "invoke",
+      "label": "catalog choices",
       "variant": "emphasis"
     },
-    { "id": "web-root", "from": "web", "to": "workspace", "label": "list at workspace" },
-    { "id": "cdk-lib", "from": "cdk", "to": "library", "label": "list at library" },
-    { "id": "web-app", "from": "web", "to": "application", "label": "list at application" },
     {
-      "id": "base-merge",
-      "from": "base",
-      "to": "merge",
-      "label": "general repo blocks",
-      "variant": "emphasis"
+      "id": "select",
+      "from": "example",
+      "to": "invoke",
+      "label": "selected package(s)"
     },
-    { "id": "root-load", "from": "workspace", "to": "bingo", "label": "root config" },
-    { "id": "app-load", "from": "application", "to": "bingo", "label": "package config" },
-    { "id": "lib-load", "from": "library", "to": "bingo", "label": "package config" },
-    { "id": "run-merge", "from": "bingo", "to": "merge", "label": "load vite.config.ts" },
     {
-      "id": "write-files",
-      "from": "merge",
-      "to": "files",
-      "label": "write combined files",
+      "id": "export",
+      "from": "example",
+      "to": "load",
+      "label": "default export",
       "variant": "emphasis"
     },
-    { "id": "write-manifest", "from": "merge", "to": "manifest", "label": "record owners" },
-    { "id": "read-dock", "from": "manifest", "to": "dock", "label": "read" }
+    {
+      "id": "resolve",
+      "from": "invoke",
+      "to": "load",
+      "label": "load subpath"
+    },
+    { "id": "make-dirs", "from": "load", "to": "dirs", "label": "create" },
+    { "id": "write-preset", "from": "load", "to": "plugins", "label": "write" },
+    {
+      "id": "later",
+      "from": "plugins",
+      "to": "reapply",
+      "label": "later run",
+      "variant": "emphasis"
+    }
   ],
   "cards": [
     {
       "dot": "cyan",
-      "title": "Combined",
+      "title": "Setup",
       "items": [
-        "Base blocks are the general repo settings",
-        "Plugin blocks add domain deps, tasks, and files",
-        "One run writes both"
+        "The create manifest is the only list of real package names",
+        "Flags pass one or more package names and --<plugin-id>.<option>",
+        "The base loads <package>/vite-plus-base for each selected plugin"
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "Contract",
+      "items": [
+        "definePlugin fields: apiVersion, id, description, blocks, preset, directories, options",
+        "The stacked card is the plugin packages; each default-exports definePlugin",
+        "Setup creates the declared directories and writes preset(options)"
       ]
     }
   ]
