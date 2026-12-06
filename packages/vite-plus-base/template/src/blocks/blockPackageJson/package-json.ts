@@ -101,6 +101,44 @@ export function mergeEngines(
   };
 }
 
+/** Root Vitest script. `vp test` stays the built-in; `vp run test` runs this script. */
+export const ROOT_TEST_SCRIPT = "vp test";
+
+/**
+ * Root gate. `vp run -r check-all` includes this script; Vite+ prunes that
+ * root self-reference, so the recursive run is the other packages.
+ */
+export const ROOT_CHECK_ALL_SCRIPT = "vp check && vp run -r test && vp run -r check-all";
+
+/** Exits 0. Real packages replace this with their own `check-*` tasks. */
+export const WORKSPACE_CHECKS_SCRIPT = 'node --eval "process.exit(0)"';
+
+export function formatWorkspaceChecksPackageJson(rootName: string | undefined) {
+  const name = rootName && rootName.length > 0 ? `${rootName}-checks` : "workspace-checks";
+  return `${JSON.stringify(
+    {
+      name,
+      private: true,
+      scripts: {
+        "check-all": WORKSPACE_CHECKS_SCRIPT,
+      },
+    },
+    null,
+    2,
+  )}\n`;
+}
+
+function withRootScripts(existing: unknown): Record<string, unknown> {
+  const scripts =
+    existing && typeof existing === "object" && !Array.isArray(existing)
+      ? { ...(existing as Record<string, unknown>) }
+      : {};
+
+  scripts.test = ROOT_TEST_SCRIPT;
+  scripts["check-all"] = ROOT_CHECK_ALL_SCRIPT;
+  return scripts;
+}
+
 export function formatPackageJson(
   existing: Record<string, unknown>,
   updates: {
@@ -120,6 +158,7 @@ export function formatPackageJson(
     next.devDependencies = updates.devDependencies;
   }
 
+  next.scripts = withRootScripts(next.scripts);
   next.devEngines = mergeDevEngines(next.devEngines as DevEngines | undefined, updates.devEngines);
   next.engines = mergeEngines(next.engines as Engines | undefined, updates.engines);
 

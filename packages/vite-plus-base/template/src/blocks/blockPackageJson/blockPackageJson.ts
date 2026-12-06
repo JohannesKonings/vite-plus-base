@@ -2,6 +2,7 @@ import { z } from "zod";
 
 import { blockPackageJsonConfigSchema } from "../../../../src/workspace-config.ts";
 import { base } from "../../base.ts";
+import { checksAgentDoc } from "../checksDoc.ts";
 import { detectWorkspaceShape, type WorkspaceShape } from "../intake/detectWorkspaceShape.ts";
 import { intakeFile } from "../intake/intakeFile.ts";
 import { intakeFileAsJson } from "../intake/intakeFileAsJson.ts";
@@ -16,6 +17,7 @@ import {
   defaultDevEngines,
   defaultEngines,
   formatPackageJson,
+  formatWorkspaceChecksPackageJson,
   mergeDevDependencies,
 } from "./package-json.ts";
 
@@ -175,6 +177,18 @@ export const blockPackageJson = base.createBlock({
           createPnpmWorkspaceYaml(workspaceShape, existingPnpmWorkspace, options.pluginPackages),
           props.properties.catalogPins,
         ),
+        docs: {
+          agents: {
+            "checks.md": checksAgentDoc,
+          },
+        },
+        ".vite-plus-base": {
+          "workspace-checks": {
+            "package.json": formatWorkspaceChecksPackageJson(
+              typeof name === "string" ? name : undefined,
+            ),
+          },
+        },
       },
       scripts: [{ phase: 0, commands: ["vp install"] }],
     };

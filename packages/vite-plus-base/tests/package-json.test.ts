@@ -7,7 +7,14 @@ import {
   mergeDevDependencies,
   mergeDevEngines,
   mergeEngines,
+  ROOT_CHECK_ALL_SCRIPT,
+  ROOT_TEST_SCRIPT,
 } from "../template/src/blocks/blockPackageJson/package-json.ts";
+
+const rootScripts = {
+  test: ROOT_TEST_SCRIPT,
+  "check-all": ROOT_CHECK_ALL_SCRIPT,
+};
 
 describe("package-json helpers", () => {
   it("merges devDependencies without removing existing entries", () => {
@@ -68,6 +75,7 @@ describe("package-json helpers", () => {
             vite: "catalog:",
             "dependency-cruiser": "^18.5.0",
           },
+          scripts: rootScripts,
           devEngines: defaultDevEngines,
           engines: defaultEngines,
         },
@@ -106,7 +114,7 @@ describe("package-json helpers", () => {
           name: "jk",
           private: true,
           type: "module",
-          scripts: { check: "vp check" },
+          scripts: { check: "vp check", ...rootScripts },
           devEngines: {
             packageManager: {
               name: "pnpm",

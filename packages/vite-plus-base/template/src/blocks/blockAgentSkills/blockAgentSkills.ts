@@ -17,10 +17,10 @@ const DEPENDENCY_CRUISER_VERSION = "^18.5.0";
 export const DEPENDENCY_CRUISER_CONFIG_PATH = ".dependency-cruiser.cjs";
 
 /**
- * Template-owned dependency-cruiser configs. Transition deletes every match.
- * Users create a repo-specific config via the setup-ts-deep-modules skill.
+ * Legacy undotted dependency-cruiser config. Transition deletes it.
+ * `.dependency-cruiser.cjs` is the repo config and stays.
  */
-export const OUTDATED_TEMPLATE_FILES = ["dependency-cruiser.cjs", ".dependency-cruiser.cjs"];
+export const OUTDATED_TEMPLATE_FILES = ["dependency-cruiser.cjs"];
 const LEGACY_CURSOR_SKILLS_PATH = ".cursor/skills";
 
 const glossaryMapAddonSchema = z

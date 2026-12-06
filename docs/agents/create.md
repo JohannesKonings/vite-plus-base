@@ -30,7 +30,15 @@ Setup writes the base files, installs each selected package, and creates every d
 
 The root config is switched to `defineWorkspaceConfig` so `vp run bingo` exists. `create.defaultTemplate` stays `@jaykingson`. When the root already uses a `catalog:` specifier, or `pnpm-workspace.yaml` already has a `catalog:` map, the new dependency is `catalog:` and the installed version is pinned in that catalog. Otherwise that version is written directly. An existing specifier is left in place. The generated config default-imports `<package>/vite-plus-base` and lists `preset` on `bingo.plugins`, passing the resolved options when `preset` is a function. Setup then runs `vp install` and `runBingo` again so the plugin blocks apply.
 
-`vp run bingo` and `--mode transition` do not prompt and do not read `--plugins`. They load `bingo.plugins` from the configs already on disk. The minimum-release-age exclude list is rewritten from those imports: this package, plus every configured plugin package. A second setup with the same selection writes the same files.
+`vp run bingo` and `--mode transition` do not prompt and do not read `--plugins`. They load `bingo.plugins` from the configs already on disk. The pnpm `minimumReleaseAgeExclude` list keeps the entries already in `pnpm-workspace.yaml`, including the ones `vp install` adds, and adds this package plus every configured plugin package. Names are deduped. Entries already present stay in their order, and names that were missing are appended. A second setup with the same selection writes the same files.
+
+## Checks
+
+The scaffold writes root `scripts.test` as `vp test` and root `scripts["check-all"]` as `vp check && vp run -r test && vp run -r check-all`. The names are in `docs/agents/checks.md`.
+
+`vp check` is the built-in format, lint, and type check. `test` is Vitest, and `expect()` assertions belong there. `check-<thing>` is one deterministic CLI check in the package that owns it (`check-migrations`, `check-synth`, `check-deps`). A plugin block may add `check-*` tasks to a package it owns. That package's `check-all` runs those tasks. The root `check-all` runs everything: `vp check`, then `vp run -r test`, then `vp run -r check-all`. Vite+ prunes the root package from that recursive `check-all`. `verify` is reserved for driving the running app.
+
+The generated CI workflow and the pre-commit hook run `vp run check-all`. The hook also runs `vp staged`. Root tasks from `defineWorkspaceConfig` are `bingo` and `devtools`, so `test` and `check-all` do not share a name with a task. `.vite-plus-base/workspace-checks` is a private workspace package whose `check-all` exits 0, so the recursive run still has a match when no other package defines that script.
 
 ## Arguments Vite+ forwards
 

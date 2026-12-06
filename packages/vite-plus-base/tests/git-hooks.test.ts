@@ -72,7 +72,7 @@ describe("blockGitHooks", () => {
     const hook = readCreatedFile(
       (creation.files?.[".vite-hooks"] as { "pre-commit"?: unknown } | undefined)?.["pre-commit"],
     );
-    expect(PRE_COMMIT_COMMAND).toBe("vp staged && vpr -r test -- --changed");
+    expect(PRE_COMMIT_COMMAND).toBe("vp staged && vp run check-all");
     expect(hook).toEqual({ contents: preCommitHookSource(), executable: true });
     expect(hook?.contents).toBe(`${PRE_COMMIT_COMMAND}\n`);
     expect(creation.files?.[".gitignore"]).toBe(
@@ -83,6 +83,8 @@ describe("blockGitHooks", () => {
     expect(pkg.scripts).toEqual({
       check: "vp check",
       prepare: "vp config",
+      test: "vp test",
+      "check-all": "vp check && vp run -r test && vp run -r check-all",
     });
   });
 

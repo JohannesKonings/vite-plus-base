@@ -17,7 +17,7 @@
  * the `vite-plus-base` bin, and the example plugin is never fetched from npm.
  */
 import { spawn } from "node:child_process";
-import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { stripTypeScriptTypes } from "node:module";
 import { tmpdir } from "node:os";
 import path from "node:path";
@@ -96,6 +96,10 @@ async function main() {
       env: createEnv,
       npmrc: installNpmrc,
       scratch,
+      async afterInstall(project) {
+        await assertNoScriptTaskConflict(project);
+        await run("vp", ["run", "check-all"], { cwd: project, env: createEnv });
+      },
     });
     await scaffoldAndVerify({
       directoryName: "e2e-plugin-app",
@@ -110,6 +114,24 @@ async function main() {
       ],
       async verify(project) {
         await assertExamplePlugin(project);
+      },
+      async afterInstall(project) {
+        await assertNoScriptTaskConflict(project);
+        const before = releaseAgeExcludeNames(
+          await readFile(path.join(project, "pnpm-workspace.yaml"), "utf8"),
+        );
+        await run("vp", ["run", "bingo"], { cwd: project, env: createEnv });
+        await readFile(path.join(project, ".dependency-cruiser.cjs"), "utf8");
+        const after = releaseAgeExcludeNames(
+          await readFile(path.join(project, "pnpm-workspace.yaml"), "utf8"),
+        );
+        for (const name of before) {
+          if (!after.includes(name)) {
+            throw new Error(`vp run bingo dropped minimumReleaseAgeExclude entry ${name}.`);
+          }
+        }
+        await assertNoScriptTaskConflict(project);
+        await run("vp", ["run", "check-all"], { cwd: project, env: createEnv });
       },
     });
   } finally {
@@ -249,12 +271,16 @@ function stopProcessGroup(child: ReturnType<typeof spawn>, signal: NodeJS.Signal
   }
 }
 
-function publish(cwd: string, env: NodeJS.ProcessEnv) {
+function publish(directory: string, env: NodeJS.ProcessEnv) {
+  // `vp exec` resolves bins from the working directory. The example fixture
+  // lives outside this workspace, so publish from the repo and point pnpm at it.
   return run(
     "vp",
     [
       "exec",
       "pnpm",
+      "--dir",
+      directory,
       "publish",
       "--no-git-checks",
       "--access",
@@ -263,7 +289,7 @@ function publish(cwd: string, env: NodeJS.ProcessEnv) {
       "--registry",
       registry,
     ],
-    { cwd, env },
+    { cwd: repoRoot, env },
   );
 }
 
@@ -388,6 +414,96 @@ function releaseAgeExcludeNames(workspace: string): string[] {
   return names;
 }
 
+/** Tasks `defineWorkspaceConfig` adds. A package.json script must not reuse one. */
+const WORKSPACE_PRESET_TASKS = ["bingo", "devtools"];
+
+async function assertNoScriptTaskConflict(project: string) {
+  const conflicts: string[] = [];
+  for (const directory of await workspacePackageDirs(project)) {
+    const manifest = JSON.parse(await readFile(path.join(directory, "package.json"), "utf8")) as {
+      scripts?: Record<string, unknown>;
+    };
+    const scripts = Object.keys(manifest.scripts ?? {});
+    let config = "";
+    try {
+      config = await readFile(path.join(directory, "vite.config.ts"), "utf8");
+    } catch {
+      config = "";
+    }
+
+    const tasks = new Set<string>(literalTaskNames(config));
+    if (config.includes("defineWorkspaceConfig")) {
+      for (const name of WORKSPACE_PRESET_TASKS) {
+        tasks.add(name);
+      }
+    }
+
+    const relative = path.relative(project, directory) || ".";
+    for (const script of scripts) {
+      if (tasks.has(script)) {
+        conflicts.push(`${relative}: ${script}`);
+      }
+    }
+  }
+
+  if (conflicts.length > 0) {
+    throw new Error(`script/task name conflict: ${conflicts.join(", ")}`);
+  }
+}
+
+function literalTaskNames(config: string): string[] {
+  const match = /tasks\s*:\s*\{([^}]*)\}/.exec(config);
+  if (!match) {
+    return [];
+  }
+
+  return [...match[1].matchAll(/["']?([A-Za-z0-9_-]+)["']?\s*:/g)].map((entry) => entry[1]);
+}
+
+async function workspacePackageDirs(project: string): Promise<string[]> {
+  const dirs = [project];
+  const workspace = await readFile(path.join(project, "pnpm-workspace.yaml"), "utf8");
+  let inPackages = false;
+  for (const line of workspace.split("\n")) {
+    const trimmed = line.trim();
+    if (trimmed === "packages:") {
+      inPackages = true;
+      continue;
+    }
+    if (!inPackages) {
+      continue;
+    }
+    if (!trimmed.startsWith("- ")) {
+      if (trimmed.length > 0 && !line.startsWith(" ") && !line.startsWith("\t")) {
+        break;
+      }
+      continue;
+    }
+
+    const glob = trimmed.slice(2).replace(/^['"]|['"]$/g, "");
+    if (!glob.endsWith("/*")) {
+      dirs.push(path.join(project, glob));
+      continue;
+    }
+
+    const parent = path.join(project, glob.slice(0, -2));
+    let entries;
+    try {
+      entries = await readdir(parent, { withFileTypes: true });
+    } catch {
+      continue;
+    }
+    for (const entry of entries) {
+      if (!entry.isDirectory()) {
+        continue;
+      }
+      dirs.push(path.join(parent, entry.name));
+    }
+  }
+
+  return dirs;
+}
+
 async function scaffoldAndVerify(options: {
   directoryName: string;
   env: NodeJS.ProcessEnv;
@@ -395,6 +511,7 @@ async function scaffoldAndVerify(options: {
   scratch: string;
   templateArgs?: readonly string[];
   verify?: (project: string) => Promise<void>;
+  afterInstall?: (project: string) => Promise<void>;
 }) {
   const parent = path.join(options.scratch, `${options.directoryName}-parent`);
   await mkdir(parent, { recursive: true });
@@ -421,6 +538,9 @@ async function scaffoldAndVerify(options: {
     await options.verify(project);
   }
   await run("vp", ["install"], { cwd: project, env: options.env });
+  if (options.afterInstall) {
+    await options.afterInstall(project);
+  }
   await run("vp", ["check"], { cwd: project, env: options.env });
   await run("vp", ["test"], { cwd: project, env: options.env });
 

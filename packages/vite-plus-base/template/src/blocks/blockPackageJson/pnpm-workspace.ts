@@ -1,13 +1,90 @@
 import { releaseAgeExcludePackages } from "../../../../src/plugin.ts";
 import { MINIMUM_RELEASE_AGE_PNPM_MINUTES } from "../../constants/minimumReleaseAge.ts";
 
-function releaseAgeHeader(pluginPackages?: readonly string[]) {
+/**
+ * Vite+ prunes the root from `vp run -r check-all`, then errors when no other
+ * package defines that script. This package is the stand-in so the run has a match.
+ */
+export const WORKSPACE_CHECKS_DIRECTORY = ".vite-plus-base/workspace-checks";
+
+function releaseAgeHeader(
+  pluginPackages?: readonly string[],
+  existingExclude: readonly string[] = [],
+) {
   return [
     `minimumReleaseAge: ${MINIMUM_RELEASE_AGE_PNPM_MINUTES}`,
     "minimumReleaseAgeStrict: true",
     "minimumReleaseAgeExclude:",
-    ...releaseAgeExcludePackages(pluginPackages).map((name) => `  - ${yamlSingleQuote(name)}`),
+    ...mergeExcludeNames(existingExclude, releaseAgeExcludePackages(pluginPackages)).map(
+      (name) => `  - ${yamlSingleQuote(name)}`,
+    ),
   ];
+}
+
+/**
+ * Existing names stay in their order. Base and plugin packages that are
+ * missing are appended, base package first, then plugin packages sorted.
+ */
+function mergeExcludeNames(existing: readonly string[], additions: readonly string[]) {
+  const seen = new Set<string>();
+  const merged: string[] = [];
+
+  for (const name of [...existing, ...additions]) {
+    if (seen.has(name)) {
+      continue;
+    }
+
+    seen.add(name);
+    merged.push(name);
+  }
+
+  return merged;
+}
+
+function unquoteYamlScalar(value: string) {
+  const trimmed = value.trim();
+  if (trimmed.length >= 2 && trimmed.startsWith("'") && trimmed.endsWith("'")) {
+    return trimmed.slice(1, -1).replaceAll("''", "'");
+  }
+
+  if (trimmed.length >= 2 && trimmed.startsWith('"') && trimmed.endsWith('"')) {
+    return trimmed.slice(1, -1).replaceAll('\\"', '"');
+  }
+
+  return trimmed;
+}
+
+export function readMinimumReleaseAgeExclude(yaml: string): string[] {
+  const names: string[] = [];
+  let inList = false;
+
+  for (const line of yaml.split("\n")) {
+    const trimmed = line.trim();
+    if (trimmed.startsWith("minimumReleaseAgeExclude:")) {
+      inList = true;
+      continue;
+    }
+
+    if (!inList) {
+      continue;
+    }
+
+    if (trimmed.startsWith("- ")) {
+      const name = unquoteYamlScalar(trimmed.slice(2));
+      if (name.length > 0) {
+        names.push(name);
+      }
+      continue;
+    }
+
+    if (trimmed === "" || trimmed.startsWith("#")) {
+      continue;
+    }
+
+    break;
+  }
+
+  return names;
 }
 
 function yamlSingleQuote(value: string) {
@@ -15,7 +92,9 @@ function yamlSingleQuote(value: string) {
 }
 
 export function formatMinimalPnpmWorkspaceYaml(pluginPackages?: readonly string[]) {
-  return `${releaseAgeHeader(pluginPackages).join("\n")}\n`;
+  return ensurePackagePaths(`${releaseAgeHeader(pluginPackages).join("\n")}\n`, [
+    WORKSPACE_CHECKS_DIRECTORY,
+  ]);
 }
 
 function stripReleaseAgeSettings(yaml: string) {
@@ -47,14 +126,42 @@ function stripReleaseAgeSettings(yaml: string) {
 }
 
 export function mergePnpmWorkspaceYaml(existing: string, pluginPackages?: readonly string[]) {
+  const existingExclude = readMinimumReleaseAgeExclude(existing);
   const body = stripReleaseAgeSettings(existing);
-  const header = releaseAgeHeader(pluginPackages);
+  const header = releaseAgeHeader(pluginPackages, existingExclude);
 
-  if (body.length === 0) {
-    return `${header.join("\n")}\n`;
+  const yaml =
+    body.length === 0 ? `${header.join("\n")}\n` : `${[...header, "", ...body].join("\n")}\n`;
+  return ensurePackagePaths(yaml, [WORKSPACE_CHECKS_DIRECTORY]);
+}
+
+function ensurePackagePaths(yaml: string, packagePaths: readonly string[]) {
+  const lines = yaml.replace(/\n$/, "").split("\n");
+  let packagesIndex = lines.findIndex((line) => line.trim() === "packages:");
+
+  if (packagesIndex === -1) {
+    if (lines.length > 0 && lines[lines.length - 1] !== "") {
+      lines.push("");
+    }
+    lines.push("packages:");
+    packagesIndex = lines.length - 1;
   }
 
-  return `${[...header, "", ...body].join("\n")}\n`;
+  const present = new Set<string>();
+  for (let index = packagesIndex + 1; index < lines.length; index += 1) {
+    const trimmed = lines[index].trim();
+    if (trimmed.startsWith("- ")) {
+      present.add(trimmed.slice(2).replace(/^['"]|['"]$/g, ""));
+      continue;
+    }
+    if (trimmed && !lines[index].startsWith(" ") && !lines[index].startsWith("\t")) {
+      break;
+    }
+  }
+
+  const missing = packagePaths.filter((packagePath) => !present.has(packagePath));
+  lines.splice(packagesIndex + 1, 0, ...missing.map((packagePath) => `  - ${packagePath}`));
+  return `${lines.join("\n")}\n`;
 }
 
 export type CatalogPin = {
