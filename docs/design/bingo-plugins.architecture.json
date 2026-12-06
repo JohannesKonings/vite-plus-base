@@ -28,8 +28,8 @@
     {
       "id": "cdk",
       "type": "external",
-      "label": "block plugin lib (e.g. CDK)",
-      "sublabel": "CDK deps, tasks, files"
+      "label": "example-toolbox",
+      "sublabel": "example toolbox deps, tasks, files"
     },
     {
       "id": "web",

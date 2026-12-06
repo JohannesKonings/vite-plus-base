@@ -24,6 +24,14 @@ _Avoid_: Release cooldown, version maturation period
 Publishing a package version from this repository to a registry (for example on push to `main`).
 _Avoid_: Minimum release age, upstream release
 
+**Plugin package**:
+An npm package that default-exports a `VitePlusBasePlugin` from `<package>/vite-plus-base` and peers `@jaykingson/vite-plus-base`. Setup loads whatever package name it is given.
+_Avoid_: Known plugin list, short plugin id
+
+**Create catalog**:
+The `createConfig.plugins` list on `@jaykingson/create`: package name and description for the setup multiselect. An empty list asks for package names instead.
+_Avoid_: Hardcoded plugin ids
+
 **tsrs pin**:
 The exact `tsrs` build this package tests with. Bingo writes that build into a consumer's root devDependencies or pnpm catalog.
 _Avoid_: typescript dependency, hand pin

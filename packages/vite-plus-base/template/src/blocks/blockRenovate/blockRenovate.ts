@@ -1,8 +1,6 @@
+import { releaseAgeExcludePackages } from "../../../../src/plugin.ts";
 import { base } from "../../base.ts";
-import {
-  MINIMUM_RELEASE_AGE_EXCLUDE_PACKAGE,
-  MINIMUM_RELEASE_AGE_RENOVATE,
-} from "../../constants/minimumReleaseAge.ts";
+import { MINIMUM_RELEASE_AGE_RENOVATE } from "../../constants/minimumReleaseAge.ts";
 import { GITHUB_ACTIONS_PIN_POLICY } from "../blockGitHubActionsCI/actions/pinnedActions.ts";
 
 const RUNNER_IMAGE_PIN_POLICY =
@@ -16,7 +14,8 @@ function commentLines(text: string) {
     .join("\n");
 }
 
-function createRenovateJson() {
+function createRenovateJson(pluginPackages?: readonly string[]) {
+  const packages = releaseAgeExcludePackages(pluginPackages);
   const json =
     JSON.stringify(
       {
@@ -25,8 +24,8 @@ function createRenovateJson() {
         minimumReleaseAge: MINIMUM_RELEASE_AGE_RENOVATE,
         packageRules: [
           {
-            description: `Allow immediate updates for ${MINIMUM_RELEASE_AGE_EXCLUDE_PACKAGE}`,
-            matchPackageNames: [MINIMUM_RELEASE_AGE_EXCLUDE_PACKAGE],
+            description: `Allow immediate updates for ${packages.join(", ")}`,
+            matchPackageNames: packages,
             minimumReleaseAge: null,
           },
           {
@@ -61,10 +60,10 @@ export const blockRenovate = base.createBlock({
   about: {
     name: "Renovate",
   },
-  produce() {
+  produce({ options }) {
     return {
       files: {
-        "renovate.json": createRenovateJson(),
+        "renovate.json": createRenovateJson(options.pluginPackages),
       },
     };
   },

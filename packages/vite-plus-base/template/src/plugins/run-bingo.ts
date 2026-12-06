@@ -11,6 +11,7 @@ import { base } from "../base.ts";
 import { blockPackageJson } from "../blocks/blockPackageJson/blockPackageJson.ts";
 import { intakeForTransition } from "../blocks/intake/intakeForTransition.ts";
 import { listWorkspacePackageJsonPaths } from "../blocks/intake/listWorkspaceIntakePaths.ts";
+import { pluginPackageNamesFromSource } from "../../../src/plugin.ts";
 import { presetDefault } from "../presets/default.ts";
 import {
   declaredDependencyRanges,
@@ -55,6 +56,7 @@ export async function runBingo(
   options: RunBingoOptions = {},
 ): Promise<void> {
   const root = path.resolve(directory);
+  const pluginPackages = await collectConfiguredPluginPackages(root);
   const rootBingo = await loadBingoConfig(path.join(root, "vite.config.ts"));
   const scopes: Scope[] = [
     {
@@ -100,7 +102,13 @@ export async function runBingo(
   for (const { scope, blocks } of planned) {
     const existing = await readPackageJson(scope.directory);
     manifest.push(...manifestEntries(scope, blocks, existing, previous));
-    await produceScope(scope, blocks, options.mode ?? "transition", options.skipScripts === true);
+    await produceScope(
+      scope,
+      blocks,
+      options.mode ?? "transition",
+      options.skipScripts === true,
+      pluginPackages,
+    );
   }
 
   manifest.sort(compareManifest);
@@ -117,6 +125,7 @@ async function produceScope(
   blocks: ListedBlock[],
   mode: BingoRunMode,
   skipScripts: boolean,
+  pluginPackages: readonly string[],
 ): Promise<void> {
   const files = await intakeForTransition(scope.directory);
   if (!base.prepare) {
@@ -125,7 +134,7 @@ async function produceScope(
   const prepared = base.prepare({
     files: files as never,
     log: () => undefined,
-    options: { directory: scope.directory } as never,
+    options: { directory: scope.directory, pluginPackages } as never,
     take: () => {
       throw new Error("vp run bingo does not prompt.");
     },
@@ -217,6 +226,39 @@ function manifestEntries(
   }
 
   return entries;
+}
+
+/**
+ * Plugin packages configured in this repo: every `<package>/vite-plus-base`
+ * import in the root config and in workspace package configs.
+ */
+export async function collectConfiguredPluginPackages(root: string): Promise<string[]> {
+  const sources: string[] = [];
+  const rootSource = await readOptional(path.join(root, "vite.config.ts"));
+  if (rootSource) {
+    sources.push(rootSource);
+  }
+
+  for (const packageJsonPath of await listWorkspacePackageJsonPaths(root)) {
+    const packageDirectory = path.dirname(path.join(root, packageJsonPath));
+    const source = await readOptional(path.join(packageDirectory, "vite.config.ts"));
+    if (source) {
+      sources.push(source);
+    }
+  }
+
+  return pluginPackageNamesFromSource(sources.join("\n"));
+}
+
+async function readOptional(filePath: string): Promise<string | undefined> {
+  try {
+    return await readFile(filePath, "utf8");
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === "ENOENT") {
+      return undefined;
+    }
+    throw error;
+  }
 }
 
 async function readManifest(directory: string): Promise<ManifestDependency[]> {

@@ -32,14 +32,70 @@ The DevTools packages are `^0.9.1`, the newest release older than the 2-day mini
 
 ```bash
 vp create @jaykingson:monorepo -- --directory my-repo
-vp create @jaykingson:monorepo -- --plugins cdk-toolbox --directory aws-ops
+vp create @jaykingson:monorepo -- --plugins @example/example-toolbox --example-toolbox.owner ada --directory ops
 ```
 
-`--plugins` selects from the known list in this package (`cdk-toolbox` first: `@jaykingson/cdk-toolbox`, preset `cdkToolbox`, scope `application`). A terminal with no flag shows a multiselect. `--no-plugins` selects none. Vite+ 1.7 only forwards template arguments that come after `--`, and it inherits the terminal, so the prompt works there. The flag is what a non-terminal run uses.
+`--plugins` takes npm package names. The package must default-export `definePlugin(...)` from `<package>/vite-plus-base` and peer this package. A terminal with no flag shows a multiselect of `@jaykingson/create` `createConfig.plugins`, or a free-text prompt when that list is empty. `--no-plugins` selects none. Vite+ 1.7 only forwards template arguments that come after `--`, and it inherits the terminal, so the prompt works there.
 
-An application plugin is added to `apps/<id>` and listed on that package's `defineApplicationConfig`. A library plugin uses `packages/<id>`. A workspace plugin is listed on the root `defineWorkspaceConfig`. The new dependency uses `catalog:` when the repository already uses the pnpm catalog, and the entry's range otherwise. Setup runs `vp install`, then `runBingo`, so the plugin blocks run. `vp run bingo` and `--mode transition` read `bingo.plugins` from the config and do not ask again.
+Option flags are `--<plugin-id>.<option> <value>` (or `--<plugin-id>.<option>=<value>`). `id` is the plugin slug, not the package name.
 
-`cdk-toolbox` adds `cdk-preflight`. It does not add a CDK app, `aws-cdk-lib`, or a synth task.
+Setup creates each path in the plugin's `directories` (default `[id]`). `.` is listed on the root `defineWorkspaceConfig`. `packages/...` uses `defineLibraryConfig`. Any other directory uses `defineApplicationConfig`. The new dependency uses `catalog:` when the repository already uses the pnpm catalog, and the installed version otherwise. Setup runs `vp install`, then `runBingo`, so the plugin blocks run. `vp run bingo` and `--mode transition` read `bingo.plugins` from the config and do not ask again. The pnpm and Renovate minimum-release-age exclude list is this package plus every package imported as `<package>/vite-plus-base`.
+
+### Authoring a plugin
+
+```ts
+import { definePlugin } from "@jaykingson/vite-plus-base";
+import { base } from "@jaykingson/vite-plus-base/bingo";
+
+const notes = base.createBlock({
+  about: { name: "Example notes" },
+  produce() {
+    return { files: { "EXAMPLE.md": "# Example\n" } };
+  },
+});
+
+export default definePlugin({
+  apiVersion: 1,
+  id: "example-toolbox",
+  description: "Example toolbox blocks for one application package.",
+  directories: ["apps/example-app"],
+  options: {
+    owner: { type: "string", message: "Package owner", default: "ada" },
+  },
+  blocks: [notes],
+  preset(options) {
+    return base.createPreset({
+      about: { name: "@example/example-toolbox" },
+      blocks: [notes],
+    });
+  },
+});
+```
+
+```json
+{
+  "name": "@example/example-toolbox",
+  "type": "module",
+  "exports": { "./vite-plus-base": "./dist/index.js" },
+  "peerDependencies": { "@jaykingson/vite-plus-base": ">=0.0.19" }
+}
+```
+
+`blocks` and `preset` use the same Stratum block and preset shape this runner already merges. `apiVersion` other than `1` fails at load, and the error names the supported version. File paths are package-relative (`EXAMPLE.md`). A repo-relative path must sit inside `directories`.
+
+Toolbox tests import `@jaykingson/vite-plus-base/testing` so the checker stays off the config entry:
+
+```ts
+import { assertPluginContract } from "@jaykingson/vite-plus-base/testing";
+import { fileURLToPath } from "node:url";
+import plugin from "./src/plugin.ts";
+
+await assertPluginContract(plugin, {
+  packageRoot: fileURLToPath(new URL("..", import.meta.url)),
+});
+```
+
+The full contract is [docs/design/bingo-blocks-plugin.md](../../docs/design/bingo-blocks-plugin.md).
 
 **Update after upgrading** `@jaykingson/vite-plus-base`:
 

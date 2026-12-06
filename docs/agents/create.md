@@ -12,25 +12,25 @@ pnpm's built-in `minimumReleaseAge` is 1440 minutes and is non-strict. `pnpm dlx
 
 ## Plugins at setup
 
-The known plugin list lives in `@jaykingson/vite-plus-base` (`template/src/plugins/create-plugins.ts`). Each entry has a label, an npm package, a preset export, and a scope: `workspace`, `library`, or `application`. `@jaykingson/create` stays a template manifest. Vite+ does not read plugin metadata from it, and `vp run bingo` does not load it.
+A plugin package default-exports `definePlugin(...)` from `<package>/vite-plus-base` and peers `@jaykingson/vite-plus-base`. `--plugins` takes those package names. The base resolves and loads them. It does not keep a list of plugins.
 
-The first entry is `cdk-toolbox`: `@jaykingson/cdk-toolbox`, preset `cdkToolbox` from `@jaykingson/cdk-toolbox/bingo-blocks`, scope `application`.
+`@jaykingson/create` `createConfig.plugins` is the multiselect catalog: `{ name, description }` next to `templates`. That manifest is the only place this repository names a real plugin package. The base package, its tests, and its docs do not. When the catalog is empty, or the manifest cannot be resolved, a terminal asks for comma-separated package names.
 
-On a terminal, setup with no plugin flag opens a multiselect. `--plugins cdk-toolbox` (repeatable, or comma-separated) selects without a prompt. `--no-plugins` selects none. A non-terminal run with no flag selects none. Unknown ids fail before any files are written.
+On a terminal, setup with no plugin flag opens that multiselect or the free-text prompt. `--plugins @example/example-toolbox` (repeatable, or comma-separated) selects without a prompt. `--no-plugins` selects none. A non-terminal run with no flag selects none. A package that does not export the subpath fails before its directories are written.
 
-Setup writes the base files, adds each selected package as a devDependency, and wires `bingo.plugins` on the config for that scope:
+Create-time options use `--<plugin-id>.<option> <value>` or `--<plugin-id>.<option>=<value>`. `id` is the plugin's slug, not the package name. Example: `--example-toolbox.owner ada`. A missing flag on a terminal prompts with the option message. Otherwise the default is used, or setup fails and names the flag.
 
-| Scope         | Config                                                 |
-| ------------- | ------------------------------------------------------ |
-| `workspace`   | root `vite.config.ts` (`defineWorkspaceConfig`)        |
-| `application` | `apps/<id>/vite.config.ts` (`defineApplicationConfig`) |
-| `library`     | `packages/<id>/vite.config.ts` (`defineLibraryConfig`) |
+Setup writes the base files, installs each selected package, and creates every directory in `directories` (default `[id]`):
 
-The root config is switched to `defineWorkspaceConfig` so `vp run bingo` exists. `create.defaultTemplate` stays `@jaykingson`. When the root already uses a `catalog:` specifier, or `pnpm-workspace.yaml` already has a `catalog:` map, the new dependency is `catalog:` and the version is pinned in that catalog. Otherwise the entry's range is written directly. An existing specifier is left in place. Setup then runs `vp install` and `runBingo` again so the plugin blocks apply. That second run can import the preset.
+| Directory                           | Config                                          |
+| ----------------------------------- | ----------------------------------------------- |
+| `.`                                 | root `vite.config.ts` (`defineWorkspaceConfig`) |
+| `packages/...`                      | `defineLibraryConfig`                           |
+| anything else, including `apps/...` | `defineApplicationConfig`                       |
 
-`vp run bingo` and `--mode transition` do not prompt and do not read `--plugins`. They load `bingo.plugins` from the configs already on disk. A second setup with the same selection writes the same files.
+The root config is switched to `defineWorkspaceConfig` so `vp run bingo` exists. `create.defaultTemplate` stays `@jaykingson`. When the root already uses a `catalog:` specifier, or `pnpm-workspace.yaml` already has a `catalog:` map, the new dependency is `catalog:` and the installed version is pinned in that catalog. Otherwise that version is written directly. An existing specifier is left in place. The generated config default-imports `<package>/vite-plus-base` and lists `preset` on `bingo.plugins`, passing the resolved options when `preset` is a function. Setup then runs `vp install` and `runBingo` again so the plugin blocks apply.
 
-`cdk-toolbox` does not scaffold a CDK app. Its block adds `cdk-preflight`. A repository created with that plugin still needs `cdk.json`, a stack entry, `aws-cdk`, `aws-cdk-lib`, `constructs`, and a synth task before `cdk synth` can run.
+`vp run bingo` and `--mode transition` do not prompt and do not read `--plugins`. They load `bingo.plugins` from the configs already on disk. The minimum-release-age exclude list is rewritten from those imports: this package, plus every configured plugin package. A second setup with the same selection writes the same files.
 
 ## Arguments Vite+ forwards
 
@@ -39,7 +39,7 @@ Checked in Vite+ 1.7.0 (`v1.7.0`). `vp create @jaykingson:monorepo` resolves the
 Arguments after `--` are the template's. Vite+ runs `pnpm dlx @jaykingson/vite-plus-base` plus those arguments (the workspace package manager's dlx). `--plugins` is not a `vp create` flag, so it has to come after `--`. `vp create --directory` is rejected for an npm template; pass `--directory` to the bin instead.
 
 ```bash
-vp create @jaykingson:monorepo -- --plugins cdk-toolbox --directory aws-ops
+vp create @jaykingson:monorepo -- --plugins @example/example-toolbox --example-toolbox.owner ada --directory ops
 ```
 
 `pnpm dlx` is spawned with stdin, stdout, and stderr inherited, so a real terminal still looks like a terminal inside the bin and the multiselect runs. Without a terminal, pass `--plugins`.

@@ -1,17 +1,21 @@
-import {
-  MINIMUM_RELEASE_AGE_EXCLUDE_PACKAGE,
-  MINIMUM_RELEASE_AGE_PNPM_MINUTES,
-} from "../../constants/minimumReleaseAge.ts";
+import { releaseAgeExcludePackages } from "../../../../src/plugin.ts";
+import { MINIMUM_RELEASE_AGE_PNPM_MINUTES } from "../../constants/minimumReleaseAge.ts";
 
-const RELEASE_AGE_HEADER = [
-  `minimumReleaseAge: ${MINIMUM_RELEASE_AGE_PNPM_MINUTES}`,
-  "minimumReleaseAgeStrict: true",
-  "minimumReleaseAgeExclude:",
-  `  - '${MINIMUM_RELEASE_AGE_EXCLUDE_PACKAGE}'`,
-] as const;
+function releaseAgeHeader(pluginPackages?: readonly string[]) {
+  return [
+    `minimumReleaseAge: ${MINIMUM_RELEASE_AGE_PNPM_MINUTES}`,
+    "minimumReleaseAgeStrict: true",
+    "minimumReleaseAgeExclude:",
+    ...releaseAgeExcludePackages(pluginPackages).map((name) => `  - ${yamlSingleQuote(name)}`),
+  ];
+}
 
-export function formatMinimalPnpmWorkspaceYaml() {
-  return `${RELEASE_AGE_HEADER.join("\n")}\n`;
+function yamlSingleQuote(value: string) {
+  return `'${value.replaceAll("'", "''")}'`;
+}
+
+export function formatMinimalPnpmWorkspaceYaml(pluginPackages?: readonly string[]) {
+  return `${releaseAgeHeader(pluginPackages).join("\n")}\n`;
 }
 
 function stripReleaseAgeSettings(yaml: string) {
@@ -42,14 +46,15 @@ function stripReleaseAgeSettings(yaml: string) {
   });
 }
 
-export function mergePnpmWorkspaceYaml(existing: string) {
+export function mergePnpmWorkspaceYaml(existing: string, pluginPackages?: readonly string[]) {
   const body = stripReleaseAgeSettings(existing);
+  const header = releaseAgeHeader(pluginPackages);
 
   if (body.length === 0) {
-    return formatMinimalPnpmWorkspaceYaml();
+    return `${header.join("\n")}\n`;
   }
 
-  return `${[...RELEASE_AGE_HEADER, "", ...body].join("\n")}\n`;
+  return `${[...header, "", ...body].join("\n")}\n`;
 }
 
 export type CatalogPin = {

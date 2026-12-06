@@ -1,13 +1,16 @@
 import { spawn } from "node:child_process";
-import { mkdir, readFile } from "node:fs/promises";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 import path from "node:path";
 import { parseArgs } from "node:util";
 
 import { runTemplateCLI, type Template } from "bingo";
 
+import { loadCreatePluginChoices } from "./src/plugins/create-manifest.ts";
+import { canResolvePlugin, loadPluginPackage } from "./src/plugins/load-plugin.ts";
+import { resolvePluginOptionValues, splitPluginOptionArgs } from "./src/plugins/plugin-options.ts";
 import { runBingo } from "./src/plugins/run-bingo.ts";
-import { pluginSelectionHelp, selectSetupPlugins } from "./src/plugins/select-plugins.ts";
+import { pluginSelectionHelp, selectPluginPackageNames } from "./src/plugins/select-plugins.ts";
 import { wireSelectedPlugins } from "./src/plugins/wire-plugins.ts";
 import templateSource from "./src/template.ts";
 
@@ -21,7 +24,8 @@ export interface TemplateInvocation {
   mode: Mode;
   noPlugins: boolean;
   offline: boolean;
-  pluginIds?: string[];
+  pluginOptionFlags: Record<string, Record<string, string>>;
+  pluginPackages?: string[];
   pluginsSpecified: boolean;
   preset?: string;
   skipFiles: boolean;
@@ -30,9 +34,10 @@ export interface TemplateInvocation {
 }
 
 export function readInvocation(args = process.argv.slice(2)): TemplateInvocation {
-  const help = args.includes("--help") || args.includes("--version");
+  const split = splitPluginOptionArgs(args);
+  const help = split.args.includes("--help") || split.args.includes("--version");
   const { values } = parseArgs({
-    args,
+    args: split.args,
     allowPositionals: true,
     options: {
       directory: { type: "string" },
@@ -49,8 +54,8 @@ export function readInvocation(args = process.argv.slice(2)): TemplateInvocation
   });
 
   const noPlugins = values["no-plugins"] === true;
-  const pluginIds = readPluginIds(values.plugins);
-  if (noPlugins && pluginIds !== undefined) {
+  const pluginPackages = readPluginPackages(values.plugins);
+  if (noPlugins && pluginPackages !== undefined) {
     throw new Error("Use either --plugins or --no-plugins.");
   }
 
@@ -60,8 +65,9 @@ export function readInvocation(args = process.argv.slice(2)): TemplateInvocation
     mode: readMode(values.mode),
     noPlugins,
     offline: booleanOption(values.offline, true),
-    pluginIds,
-    pluginsSpecified: noPlugins || pluginIds !== undefined,
+    pluginOptionFlags: split.flags,
+    pluginPackages,
+    pluginsSpecified: noPlugins || pluginPackages !== undefined,
     preset: typeof values.preset === "string" ? values.preset : undefined,
     skipFiles: booleanOption(values["skip-files"], false),
     skipRequests: booleanOption(values["skip-requests"], true),
@@ -69,7 +75,7 @@ export function readInvocation(args = process.argv.slice(2)): TemplateInvocation
   };
 }
 
-function readPluginIds(
+function readPluginPackages(
   value: string | boolean | readonly (string | boolean)[] | undefined,
 ): string[] | undefined {
   if (value === undefined || typeof value === "boolean") {
@@ -132,6 +138,23 @@ function runVp(directory: string, args: string[]): Promise<void> {
   });
 }
 
+async function addUnresolvedPluginDependencies(
+  directory: string,
+  packageNames: readonly string[],
+): Promise<void> {
+  const manifestPath = path.join(directory, "package.json");
+  const manifest = JSON.parse(await readFile(manifestPath, "utf8")) as {
+    devDependencies?: Record<string, string>;
+  };
+  const devDependencies = { ...manifest.devDependencies };
+  for (const name of packageNames) {
+    if (devDependencies[name] === undefined) {
+      devDependencies[name] = "*";
+    }
+  }
+  await writeFile(manifestPath, `${JSON.stringify({ ...manifest, devDependencies }, null, 2)}\n`);
+}
+
 function reportError(error: unknown) {
   console.error(error instanceof Error ? error.message : String(error));
   return 1;
@@ -185,13 +208,17 @@ export async function runVitePlusBaseTemplate(args = process.argv.slice(2)): Pro
       return await runVitePlusBaseTransition(invocation.directory, invocation.skipScripts);
     }
 
-    const plugins = await selectSetupPlugins({
+    const tty = Boolean(process.stdin.isTTY && process.stdout.isTTY);
+    const packageNames = await selectPluginPackageNames({
+      choices: invocation.pluginsSpecified
+        ? []
+        : await loadCreatePluginChoices(invocation.directory),
       explicit: invocation.pluginsSpecified,
-      ids: invocation.noPlugins ? [] : invocation.pluginIds,
-      tty: Boolean(process.stdin.isTTY && process.stdout.isTTY),
+      packageNames: invocation.noPlugins ? [] : invocation.pluginPackages,
+      tty,
     });
 
-    if (plugins.length === 0) {
+    if (packageNames.length === 0) {
       await runBingo(invocation.directory, {
         mode: "setup",
         skipScripts: invocation.skipScripts,
@@ -201,9 +228,29 @@ export async function runVitePlusBaseTemplate(args = process.argv.slice(2)): Pro
 
     const directory = path.resolve(invocation.directory);
     await mkdir(directory, { recursive: true });
-    console.log(`Selected plugins: ${plugins.map((plugin) => plugin.id).join(", ")}`);
     await runBingo(directory, { mode: "setup", skipScripts: true });
-    await wireSelectedPlugins(directory, plugins);
+    const missing = packageNames.filter((name) => !canResolvePlugin(name, directory));
+    if (missing.length > 0) {
+      if (invocation.skipScripts) {
+        throw new Error(
+          `Could not load ${missing.join(", ")}. Run setup without --skip-scripts so the package can be installed, or install it where the template can resolve <package>/vite-plus-base.`,
+        );
+      }
+      await addUnresolvedPluginDependencies(directory, missing);
+      console.log(`Installing ${missing.join(", ")}`);
+      await runVp(directory, ["install"]);
+    }
+
+    const plugins = await Promise.all(
+      packageNames.map((name) => loadPluginPackage(name, directory)),
+    );
+    const optionValues = await resolvePluginOptionValues({
+      flags: invocation.pluginOptionFlags,
+      plugins,
+      tty,
+    });
+    console.log(`Selected plugins: ${plugins.map((plugin) => plugin.packageName).join(", ")}`);
+    await wireSelectedPlugins(directory, plugins, optionValues);
     if (!invocation.skipScripts) {
       console.log("Installing plugin dependencies");
       await runVp(directory, ["install"]);

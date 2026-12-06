@@ -2,17 +2,21 @@ import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { createRequire } from "node:module";
 
+import {
+  configKindForDirectory,
+  normalizeDirectory,
+  pluginImportBinding,
+  workspaceGlobForDirectory,
+  type PluginConfigKind,
+  type VitePlusBasePlugin,
+} from "../../../src/plugin.ts";
 import { scaffoldViteConfigSource } from "../blocks/blockScaffoldViteConfig.ts";
 import {
   applyCatalogPins,
   formatMinimalPnpmWorkspaceYaml,
   type CatalogPin,
 } from "../blocks/blockPackageJson/pnpm-workspace.ts";
-import {
-  pluginImportSpecifier,
-  type CreatePlugin,
-  type CreatePluginScope,
-} from "./create-plugins.ts";
+import type { ResolvedPlugin } from "./load-plugin.ts";
 
 const DEPENDENCY_FIELDS = ["dependencies", "devDependencies", "optionalDependencies"] as const;
 
@@ -22,12 +26,13 @@ const SCOPE_HELPER = {
   workspace: "defineWorkspaceConfig",
 } as const;
 
-const SCOPE_GLOB = {
-  application: "apps/*",
-  library: "packages/*",
-} as const;
-
 type PackageJson = Record<string, unknown>;
+
+type Placement = {
+  directory: string;
+  kind: PluginConfigKind;
+  plugins: ResolvedPlugin[];
+};
 
 export async function readBasePackageVersion(): Promise<string> {
   const require = createRequire(import.meta.url);
@@ -137,26 +142,55 @@ export function withDevDependencies(
   };
 }
 
+export function placementsFor(plugins: readonly ResolvedPlugin[]): Placement[] {
+  const grouped = new Map<string, ResolvedPlugin[]>();
+  for (const plugin of plugins) {
+    for (const directory of plugin.directories) {
+      const key = normalizeDirectory(directory);
+      const list = grouped.get(key) ?? [];
+      list.push(plugin);
+      grouped.set(key, list);
+    }
+  }
+
+  return [...grouped.entries()].map(([directory, group]) => ({
+    directory,
+    kind: configKindForDirectory(directory),
+    plugins: group,
+  }));
+}
+
 export function renderScopedConfig(options: {
-  helper: (typeof SCOPE_HELPER)[CreatePluginScope];
+  helper: (typeof SCOPE_HELPER)[PluginConfigKind];
+  optionValues: Readonly<Record<string, Readonly<Record<string, string>>>>;
   packageName?: string;
-  plugins: readonly CreatePlugin[];
+  plugins: readonly ResolvedPlugin[];
   workspace: boolean;
 }): string {
+  const used = new Set<string>();
+  const bindings = new Map<string, string>();
+  for (const plugin of options.plugins) {
+    const binding = pluginImportBinding(plugin.id, used);
+    used.add(binding);
+    bindings.set(plugin.packageName, binding);
+  }
+
   const imports = [
-    ...options.plugins.map(
-      (plugin) =>
-        `import { ${plugin.presetExport} } from ${JSON.stringify(pluginImportSpecifier(plugin))};`,
-    ),
+    ...options.plugins.map((plugin) => {
+      const binding = bindings.get(plugin.packageName) ?? plugin.id;
+      return `import ${binding} from ${JSON.stringify(`${plugin.packageName}/vite-plus-base`)};`;
+    }),
     `import { ${options.helper} } from "@jaykingson/vite-plus-base";`,
   ];
+  const calls = options.plugins.map((plugin) => {
+    const binding = bindings.get(plugin.packageName) ?? plugin.id;
+    return presetExpression(binding, plugin, options.optionValues[plugin.id] ?? {});
+  });
   const bingo = [
     options.packageName
       ? `    blockPackageJson: { name: ${JSON.stringify(options.packageName)} },`
       : undefined,
-    options.plugins.length > 0
-      ? `    plugins: [${options.plugins.map((plugin) => `${plugin.presetExport}()`).join(", ")}],`
-      : undefined,
+    calls.length > 0 ? `    plugins: [${calls.join(", ")}],` : undefined,
   ].filter((line): line is string => line !== undefined);
 
   const fields = [
@@ -168,9 +202,33 @@ export function renderScopedConfig(options: {
   return `${imports.join("\n")}\n\nexport default ${options.helper}({\n${fields.join("\n")}\n});\n`;
 }
 
+export function presetExpression(
+  binding: string,
+  plugin: VitePlusBasePlugin,
+  values: Readonly<Record<string, string>>,
+): string {
+  if (typeof plugin.preset !== "function") {
+    return `${binding}.preset`;
+  }
+
+  const entries = Object.entries(values);
+  if (entries.length === 0) {
+    return `${binding}.preset({})`;
+  }
+
+  const object = `{ ${entries
+    .map(
+      ([key, value]) =>
+        `${/^[A-Za-z_][A-Za-z0-9_]*$/.test(key) ? key : JSON.stringify(key)}: ${JSON.stringify(value)}`,
+    )
+    .join(", ")} }`;
+  return `${binding}.preset(${object})`;
+}
+
 export async function wireSelectedPlugins(
   directory: string,
-  plugins: readonly CreatePlugin[],
+  plugins: readonly ResolvedPlugin[],
+  optionValues: Readonly<Record<string, Readonly<Record<string, string>>>> = {},
   baseVersion?: string,
 ): Promise<void> {
   if (plugins.length === 0) {
@@ -190,13 +248,16 @@ export async function wireSelectedPlugins(
   let workspaceYaml = await readOptional(workspacePath);
   const useCatalog = workspaceUsesCatalog(namedRoot.packageJson, workspaceYaml);
   const pins: CatalogPin[] = [];
+  const groups = placementsFor(plugins);
+  const workspacePlugins = groups
+    .filter((group) => group.kind === "workspace")
+    .flatMap((group) => group.plugins);
 
-  const workspacePlugins = plugins.filter((plugin) => plugin.scope === "workspace");
   const rootDependencies: Record<string, string> = {
     "@jaykingson/vite-plus-base": version,
   };
   for (const plugin of workspacePlugins) {
-    rootDependencies[plugin.packageName] = plugin.range;
+    rootDependencies[plugin.packageName] = plugin.version;
   }
   const rooted = withDevDependencies(namedRoot.packageJson, rootDependencies, useCatalog);
   pins.push(...rooted.pins);
@@ -204,57 +265,50 @@ export async function wireSelectedPlugins(
     await writeJson(packageJsonPath, rooted.changed ? rooted.packageJson : namedRoot.packageJson);
   }
 
-  await writeRootConfig(root, packageName, workspacePlugins);
+  await writeRootConfig(root, packageName, workspacePlugins, optionValues);
 
-  const packageScopes = ["application", "library"] as const;
-  for (const scope of packageScopes) {
-    const scoped = plugins.filter((plugin) => plugin.scope === scope);
-    if (scoped.length === 0) {
-      continue;
+  const packageGroups = groups.filter(
+    (group): group is Placement & { kind: "application" | "library" } => group.kind !== "workspace",
+  );
+  const globs = [
+    ...new Set(
+      packageGroups
+        .map((group) => workspaceGlobForDirectory(group.directory))
+        .filter((glob): glob is string => glob !== undefined),
+    ),
+  ];
+  if (globs.length > 0) {
+    workspaceYaml = ensurePackageGlobs(workspaceYaml ?? formatMinimalPnpmWorkspaceYaml(), globs);
+  }
+
+  for (const group of packageGroups) {
+    const packageDirectory = path.join(root, group.directory);
+    await mkdir(packageDirectory, { recursive: true });
+    const manifestPath = path.join(packageDirectory, "package.json");
+    const packageDependencies: Record<string, string> = {
+      "@jaykingson/vite-plus-base": version,
+    };
+    for (const plugin of group.plugins) {
+      packageDependencies[plugin.packageName] = plugin.version;
     }
-
-    workspaceYaml = ensurePackageGlobs(workspaceYaml ?? formatMinimalPnpmWorkspaceYaml(), [
-      SCOPE_GLOB[scope],
-    ]);
-
-    for (const plugin of scoped) {
-      const packageDirectory = path.join(
-        root,
-        scope === "application" ? "apps" : "packages",
-        plugin.id,
+    const namedPackage = ensurePackageIdentity(
+      await readPackageJson(manifestPath),
+      path.basename(group.directory),
+      false,
+    );
+    const updated = withDevDependencies(namedPackage.packageJson, packageDependencies, useCatalog);
+    pins.push(...updated.pins);
+    if (namedPackage.changed || updated.changed) {
+      await writeJson(
+        manifestPath,
+        updated.changed ? updated.packageJson : namedPackage.packageJson,
       );
-      await mkdir(packageDirectory, { recursive: true });
-      const manifestPath = path.join(packageDirectory, "package.json");
-      const namedPackage = ensurePackageIdentity(
-        await readPackageJson(manifestPath),
-        plugin.id,
-        false,
-      );
-      const updated = withDevDependencies(
-        namedPackage.packageJson,
-        {
-          "@jaykingson/vite-plus-base": version,
-          [plugin.packageName]: plugin.range,
-        },
-        useCatalog,
-      );
-      pins.push(...updated.pins);
-      if (namedPackage.changed || updated.changed) {
-        await writeJson(
-          manifestPath,
-          updated.changed ? updated.packageJson : namedPackage.packageJson,
-        );
-      }
-      await writePackageConfig(packageDirectory, scope, plugin);
     }
+    await writePackageConfig(packageDirectory, group.kind, group.plugins, optionValues);
   }
 
   const pinnedYaml = applyCatalogPins(workspaceYaml ?? formatMinimalPnpmWorkspaceYaml(), pins);
-  if (
-    workspaceYaml !== undefined ||
-    pins.length > 0 ||
-    plugins.some((plugin) => plugin.scope !== "workspace")
-  ) {
+  if (workspaceYaml !== undefined || pins.length > 0 || packageGroups.length > 0) {
     await writeIfChanged(workspacePath, pinnedYaml);
   }
 }
@@ -262,12 +316,14 @@ export async function wireSelectedPlugins(
 async function writeRootConfig(
   root: string,
   packageName: string,
-  workspacePlugins: readonly CreatePlugin[],
+  workspacePlugins: readonly ResolvedPlugin[],
+  optionValues: Readonly<Record<string, Readonly<Record<string, string>>>>,
 ): Promise<void> {
   const configPath = path.join(root, "vite.config.ts");
   const current = await readOptional(configPath);
   const canonical = renderScopedConfig({
     helper: "defineWorkspaceConfig",
+    optionValues,
     packageName,
     plugins: workspacePlugins,
     workspace: true,
@@ -278,14 +334,14 @@ async function writeRootConfig(
     return;
   }
 
-  if (workspacePlugins.every((plugin) => current.includes(`${plugin.presetExport}()`))) {
+  if (workspacePlugins.every((plugin) => current.includes(presetCallMarker(plugin)))) {
     if (current.includes("defineWorkspaceConfig")) {
       return;
     }
   }
 
   if (current.includes("defineWorkspaceConfig")) {
-    await writeIfChanged(configPath, insertPlugins(current, workspacePlugins));
+    await writeIfChanged(configPath, insertPlugins(current, workspacePlugins, optionValues));
     return;
   }
 
@@ -294,14 +350,16 @@ async function writeRootConfig(
 
 async function writePackageConfig(
   packageDirectory: string,
-  scope: "application" | "library",
-  plugin: CreatePlugin,
+  kind: "application" | "library",
+  plugins: readonly ResolvedPlugin[],
+  optionValues: Readonly<Record<string, Readonly<Record<string, string>>>>,
 ): Promise<void> {
   const configPath = path.join(packageDirectory, "vite.config.ts");
   const current = await readOptional(configPath);
   const canonical = renderScopedConfig({
-    helper: SCOPE_HELPER[scope],
-    plugins: [plugin],
+    helper: SCOPE_HELPER[kind],
+    optionValues,
+    plugins,
     workspace: false,
   });
 
@@ -310,38 +368,50 @@ async function writePackageConfig(
     return;
   }
 
-  if (current.includes(`${plugin.presetExport}()`)) {
+  if (plugins.every((plugin) => current.includes(presetCallMarker(plugin)))) {
     return;
   }
 
-  await writeIfChanged(configPath, insertPlugins(current, [plugin]));
+  await writeIfChanged(configPath, insertPlugins(current, plugins, optionValues));
 }
 
-function insertPlugins(source: string, plugins: readonly CreatePlugin[]): string {
+function presetCallMarker(plugin: ResolvedPlugin): string {
+  return `${pluginImportBinding(plugin.id)}.preset`;
+}
+
+function insertPlugins(
+  source: string,
+  plugins: readonly ResolvedPlugin[],
+  optionValues: Readonly<Record<string, Readonly<Record<string, string>>>>,
+): string {
   let next = source;
+  const used = new Set<string>();
 
   for (const plugin of plugins) {
-    const specifier = pluginImportSpecifier(plugin);
+    const binding = pluginImportBinding(plugin.id, used);
+    used.add(binding);
+    const specifier = `${plugin.packageName}/vite-plus-base`;
     if (!next.includes(specifier)) {
-      next = `import { ${plugin.presetExport} } from ${JSON.stringify(specifier)};\n${next}`;
+      next = `import ${binding} from ${JSON.stringify(specifier)};\n${next}`;
     }
 
-    if (next.includes(`${plugin.presetExport}()`)) {
+    const expression = presetExpression(binding, plugin, optionValues[plugin.id] ?? {});
+    if (next.includes(expression) || next.includes(`${binding}.preset`)) {
       continue;
     }
 
     if (next.includes("plugins: [")) {
-      next = next.replace("plugins: [", `plugins: [${plugin.presetExport}(), `);
+      next = next.replace("plugins: [", `plugins: [${expression}, `);
       continue;
     }
 
     if (next.includes("bingo: {")) {
-      next = next.replace("bingo: {", `bingo: {\n    plugins: [${plugin.presetExport}()],`);
+      next = next.replace("bingo: {", `bingo: {\n    plugins: [${expression}],`);
       continue;
     }
 
     throw new Error(
-      `Could not add ${plugin.id} to vite.config.ts. Add ${plugin.presetExport}() to bingo.plugins.`,
+      `Could not add ${plugin.packageName} to vite.config.ts. Add ${expression} to bingo.plugins.`,
     );
   }
 

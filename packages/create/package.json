@@ -1,6 +1,6 @@
 {
   "name": "@jaykingson/create",
-  "version": "0.0.1",
+  "version": "0.0.2",
   "description": "Organization templates for vp create @jaykingson.",
   "license": "MIT",
   "repository": {
@@ -21,6 +21,12 @@
         "description": "vite-plus-base monorepo (Vite+ + bingo blocks)",
         "template": "@jaykingson/vite-plus-base",
         "monorepo": true
+      }
+    ],
+    "plugins": [
+      {
+        "name": "@jaykingson/cdk-toolbox",
+        "description": "CDK toolbox"
       }
     ]
   }

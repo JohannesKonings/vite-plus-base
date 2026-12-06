@@ -1,6 +1,6 @@
 {
   "name": "@jaykingson/vite-plus-base",
-  "version": "0.0.18",
+  "version": "0.0.19",
   "description": "Opinionated vite-plus config wrapper for apps and libraries.",
   "license": "MIT",
   "repository": {
@@ -35,6 +35,10 @@
       "types": "./dist/template/bin/bingo.d.mts",
       "default": "./dist/template/bin/bingo.mjs"
     },
+    "./testing": {
+      "types": "./dist/testing.d.mts",
+      "default": "./dist/testing.mjs"
+    },
     "./package.json": "./package.json"
   },
   "scripts": {
@@ -47,6 +51,7 @@
     "sync-skills": "node --experimental-strip-types scripts/sync-matt-pocock-skills.mts"
   },
   "dependencies": {
+    "@jaykingson/create": "workspace:*",
     "@vitejs/devtools": "catalog:",
     "@vitejs/devtools-oxc": "catalog:",
     "@vitejs/devtools-rolldown": "catalog:",

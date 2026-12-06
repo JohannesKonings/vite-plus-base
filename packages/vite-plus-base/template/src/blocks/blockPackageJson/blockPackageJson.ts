@@ -90,12 +90,16 @@ function omitRecord(record: Record<string, string> | undefined, names: string[])
   return next;
 }
 
-function createPnpmWorkspaceYaml(workspaceShape: WorkspaceShape, existingPnpmWorkspace?: string) {
+function createPnpmWorkspaceYaml(
+  workspaceShape: WorkspaceShape,
+  existingPnpmWorkspace: string | undefined,
+  pluginPackages: readonly string[] | undefined,
+) {
   if (workspaceShape === "package-workspace" && existingPnpmWorkspace) {
-    return mergePnpmWorkspaceYaml(existingPnpmWorkspace);
+    return mergePnpmWorkspaceYaml(existingPnpmWorkspace, pluginPackages);
   }
 
-  return formatMinimalPnpmWorkspaceYaml();
+  return formatMinimalPnpmWorkspaceYaml(pluginPackages);
 }
 
 export const blockPackageJson = base.createBlock({
@@ -168,7 +172,7 @@ export const blockPackageJson = base.createBlock({
           engines: defaultEngines,
         }),
         "pnpm-workspace.yaml": applyCatalogPins(
-          createPnpmWorkspaceYaml(workspaceShape, existingPnpmWorkspace),
+          createPnpmWorkspaceYaml(workspaceShape, existingPnpmWorkspace, options.pluginPackages),
           props.properties.catalogPins,
         ),
       },
