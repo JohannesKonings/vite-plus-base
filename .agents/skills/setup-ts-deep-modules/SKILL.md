@@ -59,7 +59,7 @@ Copy [`dependency-cruiser.config.cjs`](./dependency-cruiser.config.cjs) to the r
 ### 4. Wire it into the checks
 
 - Add a `lint:boundaries` script: `depcruise <packages-root>` (or `depcruise src`).
-- Fold it into the repo's umbrella check command, the one that already runs typecheck (e.g. a `check` / `ci` / `validate` script). Do **not** touch `tsconfig` or add path aliases. In a Vite+ repo that uses `@jaykingson/vite-plus-base`, that command is `vp check` (`tsrs`), and `vp run bingo` writes the `tsrs` pin.
+- Fold it into the repo's umbrella check command, the one that already runs typecheck (e.g. a `check` / `ci` / `validate` script). Do **not** touch `tsconfig` or add path aliases. In a Vite+ repo that uses `@jaykingson/vite-plus-base`, that command is `vp check` (`tsrs`), and `vp run bingo` writes the `tsrs` pin. Before finishing, run `vp check --fix --continue-on-error` to fix what it can and list every remaining error, then `vp run check-all`.
 - If there is no umbrella script, add `lint:boundaries` and tell the user to include it in CI.
 
 **Done when:** `lint:boundaries` exists and runs as part of the same command as typecheck.

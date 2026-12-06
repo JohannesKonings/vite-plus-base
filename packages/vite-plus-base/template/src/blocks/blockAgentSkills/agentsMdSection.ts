@@ -37,7 +37,7 @@ Type-check with \`vp check\` (\`tsrs\`). \`@jaykingson/vite-plus-base\` owns the
     case "Checks":
       return `### Checks
 
-\`vp check\` is format, lint, and types. \`test\` is Vitest. \`check-<thing>\` is one CLI check in the owning package. Root \`check-all\` runs everything. See \`docs/agents/checks.md\`.
+Before finishing, run \`vp check --fix --continue-on-error\` to fix what it can and list every remaining error, then \`vp run check-all\`. \`vp check\` is format, lint, and types. \`test\` is Vitest. \`check-<thing>\` is one CLI check in the owning package. Root \`check-all\` runs everything. See \`docs/agents/checks.md\`.
 `;
     case "GitHub Actions":
       return `### GitHub Actions

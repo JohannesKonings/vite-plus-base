@@ -36,10 +36,10 @@
     {
       "id": "vp-check",
       "type": "backend",
-      "label": "vp check",
+      "label": "vp check --continue-on-error",
       "sublabel": "format · lint · types, whole repo",
       "pos": [24, 248],
-      "size": [250, 72]
+      "size": [400, 72]
     },
     {
       "id": "vp-test",
