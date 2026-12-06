@@ -8,11 +8,13 @@ Vite+ 1.7.0 (the release this repo runs) treats that npm specifier as a replaced
 
 The bin calls `runBingo`, the same composed preset as `vp run bingo`: the default blocks, plus `bingo.plugins` and `bingo.exclude` from `vite.config.ts`, then `.vite-plus-base/manifest.json`. Setup passes mode `setup`. Transition passes mode `transition` and does not call Bingo's CLI, so a matching `repository` field cannot take the fork path. A new repository with no `vite.config.ts` also gets `test.passWithNoTests` so `vp test` exits 0 before any tests exist.
 
+pnpm's built-in `minimumReleaseAge` is 1440 minutes and is non-strict. `pnpm dlx @jaykingson/vite-plus-base` with no version installs the newest release older than that cutoff, not the npm `latest` tag. Releases through `0.0.14` publish only `vite-plus-base-bingo` and `vite-plus-base-template`. pnpm then exits `ERR_PNPM_DLX_MULTIPLE_BINS` because no bin is named `vite-plus-base`. `0.0.15` and later publish that bin, and dlx selects it when several bins exist. An exact version (`@jaykingson/vite-plus-base@0.0.16`) is not held back by the non-strict default. `PNPM_CONFIG_MINIMUM_RELEASE_AGE=0` also forces the registry `latest`. The create end-to-end job uses that variable for packages it has just published. See `docs/agents/create-e2e.md`.
+
 ## Plugins at setup
 
 The known plugin list lives in `@jaykingson/vite-plus-base` (`template/src/plugins/create-plugins.ts`). Each entry has a label, an npm package, a preset export, and a scope: `workspace`, `library`, or `application`. `@jaykingson/create` stays a template manifest. Vite+ does not read plugin metadata from it, and `vp run bingo` does not load it.
 
-The first entry is `cdk-toolbox`: `@jaykingson/cdk-toolbox`, preset `cdkToolbox` from `@jaykingson/cdk-toolbox/bingo-blocks`, scope `application`.
+The first entry is `cdk-toolbox`: `@jaykingson/cdk-toolbox`, preset `cdkToolbox` from `@jaykingson/cdk-toolbox/bingo-blocks`, scope `application`, range `0.0.2`. The published `0.0.1` tarball points that export at `./dist/bingo-blocks.mjs` and does not include `dist`, so setup cannot import the preset.
 
 On a terminal, setup with no plugin flag opens a multiselect. `--plugins cdk-toolbox` (repeatable, or comma-separated) selects without a prompt. `--no-plugins` selects none. A non-terminal run with no flag selects none. Unknown ids fail before any files are written.
 

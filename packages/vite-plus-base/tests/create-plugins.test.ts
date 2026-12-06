@@ -42,7 +42,7 @@ describe("create plugin selection", () => {
         packageName: "@jaykingson/cdk-toolbox",
         subpath: "./bingo-blocks",
         presetExport: "cdkToolbox",
-        range: "0.0.1",
+        range: "0.0.2",
         scope: "application",
       },
     ]);
@@ -196,7 +196,7 @@ describe("wire selected plugins", () => {
       );
       expect(JSON.parse(first["apps/cdk-toolbox/package.json"]).devDependencies).toEqual({
         "@jaykingson/vite-plus-base": "0.0.16",
-        "@jaykingson/cdk-toolbox": "0.0.1",
+        "@jaykingson/cdk-toolbox": "0.0.2",
       });
       expect(JSON.parse(first["package.json"]).devDependencies).toEqual({
         "@jaykingson/vite-plus-base": "0.0.16",
