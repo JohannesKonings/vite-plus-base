@@ -637,7 +637,7 @@ Custom status surfaces section.
     ]);
 
     expect(ciWorkflow).toContain("name: CI");
-    expect(ciWorkflow).toContain("runs-on: ubuntu-24.04");
+    expect(ciWorkflow).toContain("runs-on: ubuntu-26.04");
     expect(ciWorkflow).not.toContain("ubuntu-latest");
     expect(ciWorkflow).toContain(
       "uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1",
