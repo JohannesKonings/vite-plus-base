@@ -238,7 +238,7 @@ export async function runVitePlusBaseTemplate(args = process.argv.slice(2)): Pro
       }
       await addUnresolvedPluginDependencies(directory, missing);
       console.log(`Installing ${missing.join(", ")}`);
-      await runVp(directory, ["install"]);
+      await runVp(directory, ["install", "--no-frozen-lockfile"]);
     }
 
     const plugins = await Promise.all(
@@ -253,7 +253,9 @@ export async function runVitePlusBaseTemplate(args = process.argv.slice(2)): Pro
     await wireSelectedPlugins(directory, plugins, optionValues);
     if (!invocation.skipScripts) {
       console.log("Installing plugin dependencies");
-      await runVp(directory, ["install"]);
+      // Setup just edited package.json. CI defaults to a frozen lockfile, which
+      // would reject that edit. The install has to rewrite pnpm-lock.yaml.
+      await runVp(directory, ["install", "--no-frozen-lockfile"]);
     }
     await runBingo(directory, {
       mode: "setup",
