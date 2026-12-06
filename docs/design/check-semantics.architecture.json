@@ -1,0 +1,197 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "Check semantics",
+    "locale": "en",
+    "output": "docs/design/check-semantics.html",
+    "quality_profile": "showcase",
+    "legend": {
+      "entries": {
+        "cloud": { "label": "Entry" },
+        "messagebus": { "label": "Orchestration" },
+        "backend": { "label": "Repo check" },
+        "database": { "label": "Package check" },
+        "external": { "label": "Plugin" },
+        "security": { "label": "Reserved" }
+      }
+    }
+  },
+  "layout": { "mode": "auto" },
+  "components": [
+    {
+      "id": "ci",
+      "type": "cloud",
+      "label": "CI + pre-commit hook",
+      "pos": [340, 28],
+      "size": [240, 56]
+    },
+    {
+      "id": "root",
+      "type": "messagebus",
+      "label": "root: vp run check-all",
+      "pos": [320, 132],
+      "size": [280, 60]
+    },
+    {
+      "id": "vp-check",
+      "type": "backend",
+      "label": "vp check",
+      "sublabel": "format · lint · types, whole repo",
+      "pos": [24, 248],
+      "size": [250, 72]
+    },
+    {
+      "id": "vp-test",
+      "type": "backend",
+      "label": "vp test",
+      "sublabel": "one Vitest run, glob covers all packages",
+      "pos": [24, 360],
+      "size": [400, 72]
+    },
+    {
+      "id": "recursive",
+      "type": "messagebus",
+      "label": "vp run -r check-all",
+      "sublabel": "only if a package defines check-all (detected on each bingo run)",
+      "pos": [500, 248],
+      "size": [500, 72]
+    },
+    {
+      "id": "db",
+      "type": "database",
+      "label": "packages/db: check-all",
+      "pos": [650, 380],
+      "size": [250, 60]
+    },
+    {
+      "id": "migrations",
+      "type": "database",
+      "label": "check-migrations",
+      "sublabel": "drizzle migrations ok",
+      "pos": [660, 500],
+      "size": [230, 60]
+    },
+    {
+      "id": "cdk",
+      "type": "database",
+      "label": "apps/cdk-app: check-all",
+      "pos": [49, 480],
+      "size": [250, 60]
+    },
+    {
+      "id": "synth",
+      "type": "database",
+      "label": "check-synth",
+      "sublabel": "cdk synth",
+      "pos": [360, 480],
+      "size": [200, 60]
+    },
+    {
+      "id": "deps",
+      "type": "backend",
+      "label": "root: check-deps",
+      "sublabel": "dependency-cruiser",
+      "pos": [650, 640],
+      "size": [250, 72]
+    },
+    {
+      "id": "plugin",
+      "type": "external",
+      "label": "plugin package (e.g. cdk-toolbox)",
+      "pos": [24, 800],
+      "size": [300, 60]
+    },
+    {
+      "id": "verify",
+      "type": "security",
+      "label": "verify (reserved, future)",
+      "sublabel": "drive the running app, collect evidence",
+      "pos": [620, 820],
+      "size": [320, 72]
+    }
+  ],
+  "boundaries": [
+    {
+      "kind": "security-group",
+      "label": "reserved",
+      "wraps": ["verify"]
+    }
+  ],
+  "connections": [
+    {
+      "id": "entry",
+      "from": "ci",
+      "to": "root",
+      "fromSide": "bottom",
+      "toSide": "top",
+      "variant": "emphasis"
+    },
+    {
+      "id": "fan-check",
+      "from": "root",
+      "to": "vp-check",
+      "fromSide": "left",
+      "toSide": "right"
+    },
+    {
+      "id": "fan-test",
+      "from": "root",
+      "to": "vp-test",
+      "fromSide": "bottom",
+      "toSide": "top"
+    },
+    {
+      "id": "fan-recursive",
+      "from": "root",
+      "to": "recursive",
+      "fromSide": "right",
+      "toSide": "left",
+      "variant": "emphasis"
+    },
+    {
+      "id": "pkg-db",
+      "from": "recursive",
+      "to": "db",
+      "fromSide": "bottom",
+      "toSide": "top"
+    },
+    {
+      "id": "pkg-cdk",
+      "from": "recursive",
+      "to": "cdk",
+      "fromSide": "left",
+      "toSide": "top"
+    },
+    {
+      "id": "pkg-deps",
+      "from": "recursive",
+      "to": "deps",
+      "fromSide": "right",
+      "toSide": "right"
+    },
+    {
+      "id": "db-migrations",
+      "from": "db",
+      "to": "migrations",
+      "fromSide": "bottom",
+      "toSide": "top"
+    },
+    {
+      "id": "cdk-synth",
+      "from": "cdk",
+      "to": "synth",
+      "fromSide": "right",
+      "toSide": "left"
+    },
+    {
+      "id": "plugin-tasks",
+      "from": "plugin",
+      "to": "cdk",
+      "fromSide": "top",
+      "toSide": "bottom",
+      "label": "block adds check-* tasks to the packages it owns",
+      "variant": "dashed"
+    }
+  ]
+}

@@ -1,12 +1,6 @@
 import { releaseAgeExcludePackages } from "../../../../src/plugin.ts";
 import { MINIMUM_RELEASE_AGE_PNPM_MINUTES } from "../../constants/minimumReleaseAge.ts";
 
-/**
- * Vite+ prunes the root from `vp run -r check-all`, then errors when no other
- * package defines that script. This package is the stand-in so the run has a match.
- */
-export const WORKSPACE_CHECKS_DIRECTORY = ".vite-plus-base/workspace-checks";
-
 function releaseAgeHeader(
   pluginPackages?: readonly string[],
   existingExclude: readonly string[] = [],
@@ -92,9 +86,7 @@ function yamlSingleQuote(value: string) {
 }
 
 export function formatMinimalPnpmWorkspaceYaml(pluginPackages?: readonly string[]) {
-  return ensurePackagePaths(`${releaseAgeHeader(pluginPackages).join("\n")}\n`, [
-    WORKSPACE_CHECKS_DIRECTORY,
-  ]);
+  return `${releaseAgeHeader(pluginPackages).join("\n")}\n`;
 }
 
 function stripReleaseAgeSettings(yaml: string) {
@@ -130,38 +122,11 @@ export function mergePnpmWorkspaceYaml(existing: string, pluginPackages?: readon
   const body = stripReleaseAgeSettings(existing);
   const header = releaseAgeHeader(pluginPackages, existingExclude);
 
-  const yaml =
-    body.length === 0 ? `${header.join("\n")}\n` : `${[...header, "", ...body].join("\n")}\n`;
-  return ensurePackagePaths(yaml, [WORKSPACE_CHECKS_DIRECTORY]);
-}
-
-function ensurePackagePaths(yaml: string, packagePaths: readonly string[]) {
-  const lines = yaml.replace(/\n$/, "").split("\n");
-  let packagesIndex = lines.findIndex((line) => line.trim() === "packages:");
-
-  if (packagesIndex === -1) {
-    if (lines.length > 0 && lines[lines.length - 1] !== "") {
-      lines.push("");
-    }
-    lines.push("packages:");
-    packagesIndex = lines.length - 1;
+  if (body.length === 0) {
+    return `${header.join("\n")}\n`;
   }
 
-  const present = new Set<string>();
-  for (let index = packagesIndex + 1; index < lines.length; index += 1) {
-    const trimmed = lines[index].trim();
-    if (trimmed.startsWith("- ")) {
-      present.add(trimmed.slice(2).replace(/^['"]|['"]$/g, ""));
-      continue;
-    }
-    if (trimmed && !lines[index].startsWith(" ") && !lines[index].startsWith("\t")) {
-      break;
-    }
-  }
-
-  const missing = packagePaths.filter((packagePath) => !present.has(packagePath));
-  lines.splice(packagesIndex + 1, 0, ...missing.map((packagePath) => `  - ${packagePath}`));
-  return `${lines.join("\n")}\n`;
+  return `${[...header, "", ...body].join("\n")}\n`;
 }
 
 export type CatalogPin = {

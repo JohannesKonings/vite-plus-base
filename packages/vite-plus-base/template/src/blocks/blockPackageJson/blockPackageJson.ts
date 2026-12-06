@@ -17,8 +17,8 @@ import {
   defaultDevEngines,
   defaultEngines,
   formatPackageJson,
-  formatWorkspaceChecksPackageJson,
   mergeDevDependencies,
+  workspaceHasPackageCheckAll,
 } from "./package-json.ts";
 
 const packageJsonProperties = blockPackageJsonConfigSchema
@@ -37,6 +37,7 @@ const packageJsonProperties = blockPackageJsonConfigSchema
     devDependencies: z.record(z.string(), z.string()).optional(),
     existingPackage: z.record(z.string(), z.unknown()).optional(),
     packageOnly: z.boolean().optional(),
+    packageCheckAll: z.boolean().optional(),
     existingPnpmWorkspace: z.string().optional(),
     removeDependencies: z.array(z.string()).optional(),
     workspaceShape: z.enum(["single-package", "package-workspace"]).optional(),
@@ -126,6 +127,7 @@ export const blockPackageJson = base.createBlock({
         ...blockConfig,
         ...(packageData ? { existingPackage: packageData } : {}),
         ...(existingPnpmWorkspace ? { existingPnpmWorkspace: existingPnpmWorkspace[0] } : {}),
+        packageCheckAll: workspaceHasPackageCheckAll(files),
         workspaceShape: detectWorkspaceShape(files),
       },
     };
@@ -172,6 +174,7 @@ export const blockPackageJson = base.createBlock({
           devDependencies,
           devEngines: defaultDevEngines,
           engines: defaultEngines,
+          packageCheckAll: props.properties.packageCheckAll,
         }),
         "pnpm-workspace.yaml": applyCatalogPins(
           createPnpmWorkspaceYaml(workspaceShape, existingPnpmWorkspace, options.pluginPackages),
@@ -180,13 +183,6 @@ export const blockPackageJson = base.createBlock({
         docs: {
           agents: {
             "checks.md": checksAgentDoc,
-          },
-        },
-        ".vite-plus-base": {
-          "workspace-checks": {
-            "package.json": formatWorkspaceChecksPackageJson(
-              typeof name === "string" ? name : undefined,
-            ),
           },
         },
       },

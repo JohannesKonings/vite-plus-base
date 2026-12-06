@@ -134,7 +134,7 @@ describe("vite-plus-base-template", () => {
         check: "vp check",
         prepare: "vp config",
         test: "vp test",
-        "check-all": "vp check && vp run -r test && vp run -r check-all",
+        "check-all": "vp check && vp test",
       },
       devDependencies: {
         vite: "catalog:",
@@ -745,7 +745,7 @@ Custom status surfaces section.
       vulnerabilityAlerts: { enabled: true },
     });
     expect(creation.files?.["pnpm-workspace.yaml"]).toBe(
-      "minimumReleaseAge: 2880\nminimumReleaseAgeStrict: true\nminimumReleaseAgeExclude:\n  - '@jaykingson/vite-plus-base'\n\npackages:\n  - .vite-plus-base/workspace-checks\n",
+      "minimumReleaseAge: 2880\nminimumReleaseAgeStrict: true\nminimumReleaseAgeExclude:\n  - '@jaykingson/vite-plus-base'\n",
     );
     expect(creation.files?.["renovate.json"]).toContain(
       "// vite-plus-base pins GitHub Actions and runner images deliberately.",
@@ -767,7 +767,7 @@ Custom status surfaces section.
     } as unknown as Parameters<typeof produceTemplate>[1]);
 
     expect(creation.files?.["pnpm-workspace.yaml"]).toBe(
-      "minimumReleaseAge: 2880\nminimumReleaseAgeStrict: true\nminimumReleaseAgeExclude:\n  - '@jaykingson/vite-plus-base'\n\npackages:\n  - .vite-plus-base/workspace-checks\n  - packages/*\n",
+      "minimumReleaseAge: 2880\nminimumReleaseAgeStrict: true\nminimumReleaseAgeExclude:\n  - '@jaykingson/vite-plus-base'\n\npackages:\n  - packages/*\n",
     );
     expect(parseRenovateJson(creation.files?.["renovate.json"] as string).minimumReleaseAge).toBe(
       "2 days",
@@ -803,7 +803,7 @@ Custom status surfaces section.
     ]);
     expect(renovateJson.vulnerabilityAlerts).toEqual({ enabled: true });
     expect(creation.files?.["pnpm-workspace.yaml"]).toBe(
-      "minimumReleaseAge: 2880\nminimumReleaseAgeStrict: true\nminimumReleaseAgeExclude:\n  - 'webpack'\n  - '@jaykingson/vite-plus-base'\n\npackages:\n  - .vite-plus-base/workspace-checks\n  - packages/*\n",
+      "minimumReleaseAge: 2880\nminimumReleaseAgeStrict: true\nminimumReleaseAgeExclude:\n  - 'webpack'\n  - '@jaykingson/vite-plus-base'\n\npackages:\n  - packages/*\n",
     );
   });
 
@@ -842,7 +842,6 @@ Custom status surfaces section.
         "  - '@example/example-plugin'",
         "",
         "packages:",
-        "  - .vite-plus-base/workspace-checks",
         "  - packages/*",
         "",
       ].join("\n"),
@@ -909,6 +908,43 @@ Custom status surfaces section.
       creation.suggestions?.some((line) => line.includes("Removed the direct typescript")),
     ).toBe(true);
     expect(readVsCodeSettings(creation.files)["js/ts.tsdk.path"]).toBe("./node_modules/tsrs/tsdk");
+  });
+
+  it("adds the recursive check-all step when a package defines it and drops it on the next bingo", async () => {
+    const workspace = "packages:\n  - packages/*\n";
+    const withCheckAll = JSON.stringify({
+      name: "lib",
+      scripts: { "check-all": "node check.js" },
+    });
+    const withoutCheckAll = JSON.stringify({ name: "lib", scripts: { build: "vp build" } });
+
+    const added = await produceTemplate(stratumTemplate, {
+      mode: "setup",
+      options: templateOptions,
+      files: {
+        "package.json": existingPackageJson,
+        "pnpm-workspace.yaml": workspace,
+        packages: { lib: { "package.json": withCheckAll } },
+      },
+    } as unknown as Parameters<typeof produceTemplate>[1]);
+
+    const addedPackage = JSON.parse(added.files?.["package.json"] as string);
+    expect(addedPackage.scripts.test).toBe("vp test");
+    expect(addedPackage.scripts["check-all"]).toBe("vp check && vp test && vp run -r check-all");
+
+    const removed = await produceTemplate(stratumTemplate, {
+      mode: "transition",
+      options: templateOptions,
+      files: {
+        "package.json": added.files?.["package.json"],
+        "pnpm-workspace.yaml": workspace,
+        packages: { lib: { "package.json": withoutCheckAll } },
+      },
+    } as unknown as Parameters<typeof produceTemplate>[1]);
+
+    const removedPackage = JSON.parse(removed.files?.["package.json"] as string);
+    expect(removedPackage.scripts.test).toBe("vp test");
+    expect(removedPackage.scripts["check-all"]).toBe("vp check && vp test");
   });
 
   it("dogfoods the checks agent doc", () => {

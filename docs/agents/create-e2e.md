@@ -12,7 +12,7 @@ The job runs:
 vp create @jaykingson:monorepo --package-manager pnpm --no-interactive -- --directory e2e-app
 ```
 
-The generated repository must pass `vp install`, `vp check`, `vp test`, and `vp run check-all`, and it must contain the template's `.github/workflows/ci.yaml`. No `package.json` script name may match a Vite+ task in that scaffold (`bingo` and `devtools` on a `defineWorkspaceConfig` root). The packed tarball's `vite-plus-base` bin is checked by `packages/vite-plus-base/tests/dlx-bin.test.ts`.
+The generated repository must pass `vp install`, `vp check`, `vp test`, and `vp run check-all`, and it must contain the template's `.github/workflows/ci.yaml`. The no-plugin scaffold's root `check-all` is `vp check && vp test`, with no `vp run -r check-all` step. No `package.json` script name may match a Vite+ task in that scaffold (`bingo` and `devtools` on a `defineWorkspaceConfig` root). The packed tarball's `vite-plus-base` bin is checked by `packages/vite-plus-base/tests/dlx-bin.test.ts`.
 
 The same job then scaffolds a second repository:
 
@@ -20,4 +20,4 @@ The same job then scaffolds a second repository:
 vp create @jaykingson:monorepo --package-manager pnpm --no-interactive -- --directory e2e-plugin-app --plugins @example/example-plugin --example-plugin.owner e2e-owner
 ```
 
-`apps/example-app` (the directory the fixture declares) must exist. Its `EXAMPLE.md` must contain `Owner: e2e-owner`, and its `vite.config.ts` must pass that value into `preset`. `pnpm-workspace.yaml` `minimumReleaseAgeExclude` and the Renovate `matchPackageNames` rule must list `@jaykingson/vite-plus-base` and `@example/example-plugin`. After `vp install`, the job records `minimumReleaseAgeExclude`, runs `vp run bingo`, and checks that `.dependency-cruiser.cjs` is still there and that every recorded exclude entry is still there. That repository must also pass `vp install`, `vp check`, `vp test`, and `vp run check-all`.
+`apps/example-app` (the directory the fixture declares) must exist. Its `EXAMPLE.md` must contain `Owner: e2e-owner`, and its `vite.config.ts` must pass that value into `preset`. `pnpm-workspace.yaml` `minimumReleaseAgeExclude` and the Renovate `matchPackageNames` rule must list `@jaykingson/vite-plus-base` and `@example/example-plugin`. After `vp install`, the job records `minimumReleaseAgeExclude`, writes `scripts["check-all"]` on `apps/example-app`, runs `vp run bingo`, and checks that `.dependency-cruiser.cjs` is still there, that every recorded exclude entry is still there, and that the root `check-all` now includes `vp run -r check-all`. That repository must also pass `vp install`, `vp check`, `vp test`, and `vp run check-all`.

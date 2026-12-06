@@ -98,6 +98,7 @@ async function main() {
       scratch,
       async afterInstall(project) {
         await assertNoScriptTaskConflict(project);
+        await assertRootCheckAll(project, "vp check && vp test");
         await run("vp", ["run", "check-all"], { cwd: project, env: createEnv });
       },
     });
@@ -117,9 +118,11 @@ async function main() {
       },
       async afterInstall(project) {
         await assertNoScriptTaskConflict(project);
+        await assertRootCheckAll(project, "vp check && vp test");
         const before = releaseAgeExcludeNames(
           await readFile(path.join(project, "pnpm-workspace.yaml"), "utf8"),
         );
+        await writePackageCheckAll(project, exampleDirectory);
         await run("vp", ["run", "bingo"], { cwd: project, env: createEnv });
         await readFile(path.join(project, ".dependency-cruiser.cjs"), "utf8");
         const after = releaseAgeExcludeNames(
@@ -130,6 +133,7 @@ async function main() {
             throw new Error(`vp run bingo dropped minimumReleaseAgeExclude entry ${name}.`);
           }
         }
+        await assertRootCheckAll(project, "vp check && vp test && vp run -r check-all");
         await assertNoScriptTaskConflict(project);
         await run("vp", ["run", "check-all"], { cwd: project, env: createEnv });
       },
@@ -389,6 +393,27 @@ async function assertExamplePlugin(project: string) {
       throw new Error(`renovate minimumReleaseAge exclude is missing ${name}.`);
     }
   }
+}
+
+async function assertRootCheckAll(project: string, expected: string) {
+  const manifest = JSON.parse(await readFile(path.join(project, "package.json"), "utf8")) as {
+    scripts?: { "check-all"?: string };
+  };
+  const actual = manifest.scripts?.["check-all"];
+  if (actual !== expected) {
+    throw new Error(
+      `root check-all is ${JSON.stringify(actual)}, expected ${JSON.stringify(expected)}.`,
+    );
+  }
+}
+
+async function writePackageCheckAll(project: string, packageDir: string) {
+  const manifestPath = path.join(project, packageDir, "package.json");
+  const manifest = JSON.parse(await readFile(manifestPath, "utf8")) as {
+    scripts?: Record<string, string>;
+  };
+  manifest.scripts = { ...manifest.scripts, "check-all": 'node --eval "process.exit(0)"' };
+  await writeFile(manifestPath, `${JSON.stringify(manifest, null, 2)}\n`);
 }
 
 function releaseAgeExcludeNames(workspace: string): string[] {

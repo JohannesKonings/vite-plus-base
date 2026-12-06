@@ -84,7 +84,7 @@ describe("blockGitHooks", () => {
       check: "vp check",
       prepare: "vp config",
       test: "vp test",
-      "check-all": "vp check && vp run -r test && vp run -r check-all",
+      "check-all": "vp check && vp test",
     });
   });
 
