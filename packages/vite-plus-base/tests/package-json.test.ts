@@ -138,8 +138,10 @@ describe("package-json helpers", () => {
   });
 
   it("detects a non-root package.json check-all script and ignores the root script", () => {
-    expect(rootCheckAllScript(false)).toBe("vp check && vp test");
-    expect(rootCheckAllScript(true)).toBe("vp check && vp test && vp run -r check-all");
+    expect(rootCheckAllScript(false)).toBe("vp check --continue-on-error && vp test");
+    expect(rootCheckAllScript(true)).toBe(
+      "vp check --continue-on-error && vp test && vp run -r check-all",
+    );
     expect(
       workspaceHasPackageCheckAll({
         "package.json": JSON.stringify({ scripts: { "check-all": "vp check" } }),

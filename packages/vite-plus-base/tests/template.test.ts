@@ -134,7 +134,7 @@ describe("vite-plus-base-template", () => {
         check: "vp check",
         prepare: "vp config",
         test: "vp test",
-        "check-all": "vp check && vp test",
+        "check-all": "vp check --continue-on-error && vp test",
       },
       devDependencies: {
         vite: "catalog:",
@@ -930,7 +930,9 @@ Custom status surfaces section.
 
     const addedPackage = JSON.parse(added.files?.["package.json"] as string);
     expect(addedPackage.scripts.test).toBe("vp test");
-    expect(addedPackage.scripts["check-all"]).toBe("vp check && vp test && vp run -r check-all");
+    expect(addedPackage.scripts["check-all"]).toBe(
+      "vp check --continue-on-error && vp test && vp run -r check-all",
+    );
 
     const removed = await produceTemplate(stratumTemplate, {
       mode: "transition",
@@ -944,7 +946,7 @@ Custom status surfaces section.
 
     const removedPackage = JSON.parse(removed.files?.["package.json"] as string);
     expect(removedPackage.scripts.test).toBe("vp test");
-    expect(removedPackage.scripts["check-all"]).toBe("vp check && vp test");
+    expect(removedPackage.scripts["check-all"]).toBe("vp check --continue-on-error && vp test");
   });
 
   it("dogfoods the checks agent doc", () => {

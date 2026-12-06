@@ -1,7 +1,7 @@
 # AGENTS.md
 
 - Use `vp` for install, check, build, test, and lint. Do not run `pnpm`, `npm`, or `yarn` directly.
-- Before completing substantial changes, run `vp check` and `vp run -r test`.
+- Before completing substantial changes, run `vp check --fix --continue-on-error` to fix what it can and list every remaining error, then `vp run check-all`.
 
 ## Agent skills
 
@@ -27,7 +27,7 @@ Type-check with `vp check` (`tsrs`). `@jaykingson/vite-plus-base` owns the `tsrs
 
 ### Checks
 
-`vp check` is format, lint, and types. `test` is Vitest. `check-<thing>` is one CLI check in the owning package. Root `check-all` runs everything. See `docs/agents/checks.md`.
+Before finishing, run `vp check --fix --continue-on-error` to fix what it can and list every remaining error, then `vp run check-all`. `vp check` is format, lint, and types. `test` is Vitest. `check-<thing>` is one CLI check in the owning package. Root `check-all` runs everything. See `docs/agents/checks.md`.
 
 ### GitHub Actions
 

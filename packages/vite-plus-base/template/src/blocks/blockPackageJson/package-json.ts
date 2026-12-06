@@ -105,10 +105,11 @@ export function mergeEngines(
 export const ROOT_TEST_SCRIPT = "vp test";
 
 /** No other package defines `check-all`. One Vitest run covers the repo. */
-export const ROOT_CHECK_ALL_SCRIPT = "vp check && vp test";
+export const ROOT_CHECK_ALL_SCRIPT = "vp check --continue-on-error && vp test";
 
 /** At least one non-root package defines `check-all`. */
-export const ROOT_CHECK_ALL_WITH_PACKAGES_SCRIPT = "vp check && vp test && vp run -r check-all";
+export const ROOT_CHECK_ALL_WITH_PACKAGES_SCRIPT =
+  "vp check --continue-on-error && vp test && vp run -r check-all";
 
 export function rootCheckAllScript(packageDefinesCheckAll: boolean) {
   return packageDefinesCheckAll ? ROOT_CHECK_ALL_WITH_PACKAGES_SCRIPT : ROOT_CHECK_ALL_SCRIPT;

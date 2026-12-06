@@ -44,7 +44,7 @@ npm run typecheck
 npm run test
 ```
 
-**Adapt**: Replace `npm` with detected package manager. If repo has no `typecheck` or `test` script in package.json, omit those lines and tell the user. In a Vite+ repo that uses `@jaykingson/vite-plus-base`, typecheck is `vp check` (`tsrs`). `vp run bingo` writes the `tsrs` pin.
+**Adapt**: Replace `npm` with detected package manager. If repo has no `typecheck` or `test` script in package.json, omit those lines and tell the user. In a Vite+ repo that uses `@jaykingson/vite-plus-base`, typecheck is `vp check` (`tsrs`). `vp run bingo` writes the `tsrs` pin. Before finishing, run `vp check --fix --continue-on-error` to fix what it can and list every remaining error, then `vp run check-all`.
 
 ### 5. Create `.lintstagedrc`
 
