@@ -8,7 +8,7 @@
 | ----------------------- | -------------- | ------------------------------------------ | ---------------------------- |
 | `actions/checkout`      | `v7.0.1`       | `3d3c42e5aac5ba805825da76410c181273ba90b1` | 2026-07-20                   |
 | `voidzero-dev/setup-vp` | `v1.22.0`      | `cab1ab9eaff52d4857875f4f2c016e36af8f2c76` | 2026-10-23                   |
-| `runs-on`               | `ubuntu-24.04` | image label                                | explicit GitHub-hosted image |
+| `runs-on`               | `ubuntu-26.04` | image label                                | explicit GitHub-hosted image |
 
 `runs-on` names that image. The floating `ubuntu-latest` label is not used. Local actions stay path references (`.github/actions/prepare`).
 
