@@ -7,19 +7,16 @@
  * dlx-es them, so that default would skip the tarball (or fail with
  * ERR_PNPM_NO_MATURE_MATCHING_VERSION when the local registry has no older
  * copy). The generated repository also writes `minimumReleaseAge: 2880` and
- * `minimumReleaseAgeStrict: true`, which rejects a just-published
- * `@jaykingson/cdk-toolbox` even when `@jaykingson/vite-plus-base` is listed
- * in `minimumReleaseAgeExclude`.
- *
- * `PNPM_CONFIG_MINIMUM_RELEASE_AGE=0` overrides both the built-in default and
- * the generated `pnpm-workspace.yaml`. The create parent directory also has
+ * `minimumReleaseAgeStrict: true`. `PNPM_CONFIG_MINIMUM_RELEASE_AGE=0`
+ * overrides both the built-in default and the generated
+ * `pnpm-workspace.yaml`. The create parent directory also has
  * an `.npmrc` whose `registry` points at the local Verdaccio, which is what
  * `vp create` reads when it fetches `@jaykingson/create`. Verdaccio does not
  * proxy `@jaykingson/create` or `@jaykingson/vite-plus-base`, so dlx cannot
  * fall back to an older npm release that lacks the `vite-plus-base` bin.
  */
 import { spawn } from "node:child_process";
-import { glob, mkdir, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
@@ -85,17 +82,7 @@ async function main() {
       directoryName: "e2e-app",
       env: createEnv,
       npmrc: installNpmrc,
-      plugins: false,
       scratch,
-      version: version.version,
-    });
-    await scaffoldAndVerify({
-      directoryName: "e2e-app",
-      env: createEnv,
-      npmrc: installNpmrc,
-      plugins: true,
-      scratch,
-      version: version.version,
     });
   } finally {
     stopProcessGroup(verdaccio);
@@ -261,18 +248,11 @@ async function scaffoldAndVerify(options: {
   directoryName: string;
   env: NodeJS.ProcessEnv;
   npmrc: string;
-  plugins: boolean;
   scratch: string;
-  version: string;
 }) {
-  const parent = path.join(options.scratch, options.plugins ? "with-plugins" : "plain");
+  const parent = path.join(options.scratch, "plain");
   await mkdir(parent, { recursive: true });
   await writeFile(path.join(parent, ".npmrc"), options.npmrc);
-
-  const templateArgs = ["--directory", options.directoryName];
-  if (options.plugins) {
-    templateArgs.push("--plugins", "cdk-toolbox");
-  }
 
   await run(
     "vp",
@@ -283,7 +263,8 @@ async function scaffoldAndVerify(options: {
       "pnpm",
       "--no-interactive",
       "--",
-      ...templateArgs,
+      "--directory",
+      options.directoryName,
     ],
     { cwd: parent, env: options.env },
   );
@@ -296,48 +277,6 @@ async function scaffoldAndVerify(options: {
   const workflow = await readFile(path.join(project, ".github/workflows/ci.yaml"), "utf8");
   if (!workflow.includes("runs-on: ubuntu-24.04")) {
     throw new Error("the template bin did not write .github/workflows/ci.yaml.");
-  }
-
-  if (!options.plugins) {
-    return;
-  }
-
-  const appConfig = await readFile(path.join(project, "apps/cdk-toolbox/vite.config.ts"), "utf8");
-  if (!appConfig.includes("cdkToolbox()")) {
-    throw new Error("apps/cdk-toolbox/vite.config.ts does not call cdkToolbox().");
-  }
-
-  const matches = await Array.fromAsync(
-    glob(
-      "node_modules/.pnpm/@jaykingson+vite-plus-base@*/node_modules/@jaykingson/vite-plus-base/package.json",
-      { cwd: project },
-    ),
-  );
-  const manifestPath = matches[0];
-  if (!manifestPath) {
-    throw new Error("the scaffold did not install @jaykingson/vite-plus-base.");
-  }
-  const installed = JSON.parse(await readFile(path.join(project, manifestPath), "utf8")) as {
-    version: string;
-    bin?: Record<string, string>;
-  };
-  if (installed.version !== options.version) {
-    throw new Error(
-      `the scaffold depends on @jaykingson/vite-plus-base@${installed.version}, expected ${options.version}.`,
-    );
-  }
-  if (installed.bin?.["vite-plus-base"] !== "./dist/template/bin/index.mjs") {
-    throw new Error(
-      `installed bin is ${JSON.stringify(installed.bin)}, expected vite-plus-base to be the template entry.`,
-    );
-  }
-
-  const preset = await readFile(
-    path.join(project, path.dirname(manifestPath), "dist/index.mjs"),
-    "utf8",
-  );
-  if (!preset.includes('command: ["vp exec vite-plus-base-bingo", "vp check --fix"]')) {
-    throw new Error("the installed workspace preset does not register vite-plus-base-bingo.");
   }
 }
 

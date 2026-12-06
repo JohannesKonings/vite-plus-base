@@ -29,7 +29,7 @@ export const CREATE_PLUGINS: readonly CreatePlugin[] = [
     packageName: "@jaykingson/cdk-toolbox",
     subpath: "./bingo-blocks",
     presetExport: "cdkToolbox",
-    range: "0.0.2",
+    range: "0.0.1",
     scope: "application",
   },
 ];

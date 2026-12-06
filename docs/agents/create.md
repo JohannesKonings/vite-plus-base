@@ -14,7 +14,7 @@ pnpm's built-in `minimumReleaseAge` is 1440 minutes and is non-strict. `pnpm dlx
 
 The known plugin list lives in `@jaykingson/vite-plus-base` (`template/src/plugins/create-plugins.ts`). Each entry has a label, an npm package, a preset export, and a scope: `workspace`, `library`, or `application`. `@jaykingson/create` stays a template manifest. Vite+ does not read plugin metadata from it, and `vp run bingo` does not load it.
 
-The first entry is `cdk-toolbox`: `@jaykingson/cdk-toolbox`, preset `cdkToolbox` from `@jaykingson/cdk-toolbox/bingo-blocks`, scope `application`, range `0.0.2`. The published `0.0.1` tarball points that export at `./dist/bingo-blocks.mjs` and does not include `dist`, so setup cannot import the preset.
+The first entry is `cdk-toolbox`: `@jaykingson/cdk-toolbox`, preset `cdkToolbox` from `@jaykingson/cdk-toolbox/bingo-blocks`, scope `application`.
 
 On a terminal, setup with no plugin flag opens a multiselect. `--plugins cdk-toolbox` (repeatable, or comma-separated) selects without a prompt. `--no-plugins` selects none. A non-terminal run with no flag selects none. Unknown ids fail before any files are written.
 
