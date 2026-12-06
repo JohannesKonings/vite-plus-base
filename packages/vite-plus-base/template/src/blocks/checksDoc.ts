@@ -1,0 +1,32 @@
+export const checksAgentDoc = `# Checks
+
+\`vp check\` is the built-in format, lint, and type check.
+
+\`test\` is Vitest. The root script is \`vp test\`. One Vitest run covers the packages. Assertions that use \`expect()\` belong in Vitest.
+
+\`check-<thing>\` is one deterministic CLI check, and it lives in the package that owns that thing. \`check-migrations\`, \`check-synth\`, and \`check-deps\` are examples. A plugin block may add \`check-*\` tasks to a package it owns.
+
+A package \`check-all\` runs that package's \`check-*\` tasks.
+
+The root \`check-all\` is written on every \`vp run bingo\`, in setup and in transition. Bingo reads each non-root workspace \`package.json\`. Vite+ \`run.tasks\` are not read. When none of those packages define \`scripts["check-all"]\`, the root script is:
+
+\`\`\`bash
+vp check && vp test
+\`\`\`
+
+When at least one does, the root script is:
+
+\`\`\`bash
+vp check && vp test && vp run -r check-all
+\`\`\`
+
+Vite+ prunes the root from that recursive run, so the root script does not call itself. The recursive step is omitted until a package defines \`check-all\`, because an empty recursive run fails with \`Task "check-all" not found\`. Adding or removing the last package \`check-all\` is picked up the next time \`vp run bingo\` runs.
+
+CI and the pre-commit hook run \`vp run check-all\`. The pre-commit hook also runs \`vp staged\`.
+
+\`verify\` is reserved for driving the running app.
+
+![Check semantics](../design/check-semantics.png)
+
+Source: \`docs/design/check-semantics.architecture.json\`. The same drawing is \`docs/design/check-semantics.svg\`.
+`;

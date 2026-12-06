@@ -101,6 +101,93 @@ export function mergeEngines(
   };
 }
 
+/** Root Vitest script. `vp test` stays the built-in; `vp run test` runs this script. */
+export const ROOT_TEST_SCRIPT = "vp test";
+
+/** No other package defines `check-all`. One Vitest run covers the repo. */
+export const ROOT_CHECK_ALL_SCRIPT = "vp check && vp test";
+
+/** At least one non-root package defines `check-all`. */
+export const ROOT_CHECK_ALL_WITH_PACKAGES_SCRIPT = "vp check && vp test && vp run -r check-all";
+
+export function rootCheckAllScript(packageDefinesCheckAll: boolean) {
+  return packageDefinesCheckAll ? ROOT_CHECK_ALL_WITH_PACKAGES_SCRIPT : ROOT_CHECK_ALL_SCRIPT;
+}
+
+function fileContents(value: unknown): string | undefined {
+  if (typeof value === "string") {
+    return value;
+  }
+
+  if (Array.isArray(value) && typeof value[0] === "string") {
+    return value[0];
+  }
+
+  return undefined;
+}
+
+function manifestHasCheckAllScript(contents: string) {
+  try {
+    const manifest = JSON.parse(contents) as { scripts?: unknown };
+    const scripts = manifest.scripts;
+    if (!scripts || typeof scripts !== "object" || Array.isArray(scripts)) {
+      return false;
+    }
+
+    return typeof (scripts as Record<string, unknown>)["check-all"] === "string";
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * True when a non-root workspace package.json in the bingo file tree defines
+ * `scripts["check-all"]`. Vite+ `run.tasks` are not read.
+ */
+export function workspaceHasPackageCheckAll(files: Record<string, unknown>): boolean {
+  function walk(node: unknown, atRoot: boolean): boolean {
+    if (!node || typeof node !== "object" || Array.isArray(node)) {
+      return false;
+    }
+
+    for (const [key, value] of Object.entries(node)) {
+      if (key === "package.json") {
+        if (atRoot) {
+          continue;
+        }
+
+        const contents = fileContents(value);
+        if (contents && manifestHasCheckAllScript(contents)) {
+          return true;
+        }
+        continue;
+      }
+
+      if (walk(value, false)) {
+        return true;
+      }
+    }
+
+    return false;
+  }
+
+  return walk(files, true);
+}
+
+function withRootScripts(
+  existing: unknown,
+  packageDefinesCheckAll: boolean,
+): Record<string, unknown> {
+  const scripts =
+    existing && typeof existing === "object" && !Array.isArray(existing)
+      ? { ...(existing as Record<string, unknown>) }
+      : {};
+
+  scripts.test = ROOT_TEST_SCRIPT;
+  scripts["check-all"] = rootCheckAllScript(packageDefinesCheckAll);
+  return scripts;
+}
+
 export function formatPackageJson(
   existing: Record<string, unknown>,
   updates: {
@@ -108,6 +195,7 @@ export function formatPackageJson(
     devDependencies?: Record<string, string>;
     devEngines?: DevEngines;
     engines?: Engines;
+    packageCheckAll?: boolean;
   },
 ): string {
   const next = { ...existing };
@@ -120,6 +208,7 @@ export function formatPackageJson(
     next.devDependencies = updates.devDependencies;
   }
 
+  next.scripts = withRootScripts(next.scripts, updates.packageCheckAll === true);
   next.devEngines = mergeDevEngines(next.devEngines as DevEngines | undefined, updates.devEngines);
   next.engines = mergeEngines(next.engines as Engines | undefined, updates.engines);
 

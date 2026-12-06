@@ -7,7 +7,16 @@ import {
   mergeDevDependencies,
   mergeDevEngines,
   mergeEngines,
+  ROOT_CHECK_ALL_SCRIPT,
+  ROOT_TEST_SCRIPT,
+  rootCheckAllScript,
+  workspaceHasPackageCheckAll,
 } from "../template/src/blocks/blockPackageJson/package-json.ts";
+
+const rootScripts = {
+  test: ROOT_TEST_SCRIPT,
+  "check-all": ROOT_CHECK_ALL_SCRIPT,
+};
 
 describe("package-json helpers", () => {
   it("merges devDependencies without removing existing entries", () => {
@@ -68,6 +77,7 @@ describe("package-json helpers", () => {
             vite: "catalog:",
             "dependency-cruiser": "^18.5.0",
           },
+          scripts: rootScripts,
           devEngines: defaultDevEngines,
           engines: defaultEngines,
         },
@@ -106,7 +116,7 @@ describe("package-json helpers", () => {
           name: "jk",
           private: true,
           type: "module",
-          scripts: { check: "vp check" },
+          scripts: { check: "vp check", ...rootScripts },
           devEngines: {
             packageManager: {
               name: "pnpm",
@@ -125,5 +135,28 @@ describe("package-json helpers", () => {
         2,
       )}\n`,
     );
+  });
+
+  it("detects a non-root package.json check-all script and ignores the root script", () => {
+    expect(rootCheckAllScript(false)).toBe("vp check && vp test");
+    expect(rootCheckAllScript(true)).toBe("vp check && vp test && vp run -r check-all");
+    expect(
+      workspaceHasPackageCheckAll({
+        "package.json": JSON.stringify({ scripts: { "check-all": "vp check" } }),
+        packages: {
+          lib: {
+            "package.json": [
+              JSON.stringify({ name: "lib", scripts: { "check-all": "node check.js" } }),
+            ],
+          },
+        },
+      }),
+    ).toBe(true);
+    expect(
+      workspaceHasPackageCheckAll({
+        "package.json": JSON.stringify({ scripts: { "check-all": "vp check" } }),
+        packages: { lib: { "package.json": JSON.stringify({ name: "lib" }) } },
+      }),
+    ).toBe(false);
   });
 });

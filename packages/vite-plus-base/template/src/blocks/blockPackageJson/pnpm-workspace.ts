@@ -1,13 +1,84 @@
 import { releaseAgeExcludePackages } from "../../../../src/plugin.ts";
 import { MINIMUM_RELEASE_AGE_PNPM_MINUTES } from "../../constants/minimumReleaseAge.ts";
 
-function releaseAgeHeader(pluginPackages?: readonly string[]) {
+function releaseAgeHeader(
+  pluginPackages?: readonly string[],
+  existingExclude: readonly string[] = [],
+) {
   return [
     `minimumReleaseAge: ${MINIMUM_RELEASE_AGE_PNPM_MINUTES}`,
     "minimumReleaseAgeStrict: true",
     "minimumReleaseAgeExclude:",
-    ...releaseAgeExcludePackages(pluginPackages).map((name) => `  - ${yamlSingleQuote(name)}`),
+    ...mergeExcludeNames(existingExclude, releaseAgeExcludePackages(pluginPackages)).map(
+      (name) => `  - ${yamlSingleQuote(name)}`,
+    ),
   ];
+}
+
+/**
+ * Existing names stay in their order. Base and plugin packages that are
+ * missing are appended, base package first, then plugin packages sorted.
+ */
+function mergeExcludeNames(existing: readonly string[], additions: readonly string[]) {
+  const seen = new Set<string>();
+  const merged: string[] = [];
+
+  for (const name of [...existing, ...additions]) {
+    if (seen.has(name)) {
+      continue;
+    }
+
+    seen.add(name);
+    merged.push(name);
+  }
+
+  return merged;
+}
+
+function unquoteYamlScalar(value: string) {
+  const trimmed = value.trim();
+  if (trimmed.length >= 2 && trimmed.startsWith("'") && trimmed.endsWith("'")) {
+    return trimmed.slice(1, -1).replaceAll("''", "'");
+  }
+
+  if (trimmed.length >= 2 && trimmed.startsWith('"') && trimmed.endsWith('"')) {
+    return trimmed.slice(1, -1).replaceAll('\\"', '"');
+  }
+
+  return trimmed;
+}
+
+export function readMinimumReleaseAgeExclude(yaml: string): string[] {
+  const names: string[] = [];
+  let inList = false;
+
+  for (const line of yaml.split("\n")) {
+    const trimmed = line.trim();
+    if (trimmed.startsWith("minimumReleaseAgeExclude:")) {
+      inList = true;
+      continue;
+    }
+
+    if (!inList) {
+      continue;
+    }
+
+    if (trimmed.startsWith("- ")) {
+      const name = unquoteYamlScalar(trimmed.slice(2));
+      if (name.length > 0) {
+        names.push(name);
+      }
+      continue;
+    }
+
+    if (trimmed === "" || trimmed.startsWith("#")) {
+      continue;
+    }
+
+    break;
+  }
+
+  return names;
 }
 
 function yamlSingleQuote(value: string) {
@@ -47,8 +118,9 @@ function stripReleaseAgeSettings(yaml: string) {
 }
 
 export function mergePnpmWorkspaceYaml(existing: string, pluginPackages?: readonly string[]) {
+  const existingExclude = readMinimumReleaseAgeExclude(existing);
   const body = stripReleaseAgeSettings(existing);
-  const header = releaseAgeHeader(pluginPackages);
+  const header = releaseAgeHeader(pluginPackages, existingExclude);
 
   if (body.length === 0) {
     return `${header.join("\n")}\n`;

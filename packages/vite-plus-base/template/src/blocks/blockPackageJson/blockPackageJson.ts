@@ -2,6 +2,7 @@ import { z } from "zod";
 
 import { blockPackageJsonConfigSchema } from "../../../../src/workspace-config.ts";
 import { base } from "../../base.ts";
+import { checksAgentDoc } from "../checksDoc.ts";
 import { detectWorkspaceShape, type WorkspaceShape } from "../intake/detectWorkspaceShape.ts";
 import { intakeFile } from "../intake/intakeFile.ts";
 import { intakeFileAsJson } from "../intake/intakeFileAsJson.ts";
@@ -17,6 +18,7 @@ import {
   defaultEngines,
   formatPackageJson,
   mergeDevDependencies,
+  workspaceHasPackageCheckAll,
 } from "./package-json.ts";
 
 const packageJsonProperties = blockPackageJsonConfigSchema
@@ -35,6 +37,7 @@ const packageJsonProperties = blockPackageJsonConfigSchema
     devDependencies: z.record(z.string(), z.string()).optional(),
     existingPackage: z.record(z.string(), z.unknown()).optional(),
     packageOnly: z.boolean().optional(),
+    packageCheckAll: z.boolean().optional(),
     existingPnpmWorkspace: z.string().optional(),
     removeDependencies: z.array(z.string()).optional(),
     workspaceShape: z.enum(["single-package", "package-workspace"]).optional(),
@@ -124,6 +127,7 @@ export const blockPackageJson = base.createBlock({
         ...blockConfig,
         ...(packageData ? { existingPackage: packageData } : {}),
         ...(existingPnpmWorkspace ? { existingPnpmWorkspace: existingPnpmWorkspace[0] } : {}),
+        packageCheckAll: workspaceHasPackageCheckAll(files),
         workspaceShape: detectWorkspaceShape(files),
       },
     };
@@ -170,11 +174,17 @@ export const blockPackageJson = base.createBlock({
           devDependencies,
           devEngines: defaultDevEngines,
           engines: defaultEngines,
+          packageCheckAll: props.properties.packageCheckAll,
         }),
         "pnpm-workspace.yaml": applyCatalogPins(
           createPnpmWorkspaceYaml(workspaceShape, existingPnpmWorkspace, options.pluginPackages),
           props.properties.catalogPins,
         ),
+        docs: {
+          agents: {
+            "checks.md": checksAgentDoc,
+          },
+        },
       },
       scripts: [{ phase: 0, commands: ["vp install"] }],
     };

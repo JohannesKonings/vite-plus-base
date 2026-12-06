@@ -3,11 +3,12 @@ import { readFileSync } from "node:fs";
 import { prepareOptions, produceTemplate, type Template } from "bingo";
 import { describe, expect, it } from "vite-plus/test";
 
-import template from "../template/src/template.ts";
-import { GITHUB_ACTIONS_PIN_POLICY } from "../template/src/blocks/blockGitHubActionsCI/actions/pinnedActions.ts";
 import { projectDependencyCruiserConfig } from "../template/src/blocks/blockAgentSkills/dependencyCruiserConfig.ts";
-import { getPackageDependency } from "../template/src/data/packageData.ts";
+import { GITHUB_ACTIONS_PIN_POLICY } from "../template/src/blocks/blockGitHubActionsCI/actions/pinnedActions.ts";
 import { scaffoldViteConfigSource } from "../template/src/blocks/blockScaffoldViteConfig.ts";
+import { checksAgentDoc } from "../template/src/blocks/checksDoc.ts";
+import { getPackageDependency } from "../template/src/data/packageData.ts";
+import template from "../template/src/template.ts";
 import { typescriptAgentDoc } from "../template/src/blocks/typescriptDoc.ts";
 
 const stratumTemplate = template as unknown as Template;
@@ -132,6 +133,8 @@ describe("vite-plus-base-template", () => {
       scripts: {
         check: "vp check",
         prepare: "vp config",
+        test: "vp test",
+        "check-all": "vp check && vp test",
       },
       devDependencies: {
         vite: "catalog:",
@@ -244,7 +247,7 @@ describe("vite-plus-base-template", () => {
     expect(pkg.devDependencies?.vite).toBe("catalog:");
   });
 
-  it("removes template-owned dependency-cruiser configs during transition", async () => {
+  it("removes the legacy undotted dependency-cruiser config during transition", async () => {
     const creation = await produceTemplate(stratumTemplate, {
       mode: "transition",
       options: templateOptions,
@@ -261,7 +264,7 @@ describe("vite-plus-base-template", () => {
     expect(cleanupScripts?.commands).toContain(
       "find . -name dependency-cruiser.cjs -not -path '*/node_modules/*' -not -path '*/.git/*' -delete",
     );
-    expect(cleanupScripts?.commands).toContain(
+    expect(cleanupScripts?.commands).not.toContain(
       "find . -name .dependency-cruiser.cjs -not -path '*/node_modules/*' -not -path '*/.git/*' -delete",
     );
     expect(creation.files?.[".dependency-cruiser.cjs"]).toBeUndefined();
@@ -641,8 +644,9 @@ Custom status surfaces section.
     );
     expect(ciWorkflow).toContain("uses: ./.github/actions/prepare");
     expect(ciWorkflow).toContain("vp install --frozen-lockfile");
-    expect(ciWorkflow).toContain("vp check");
-    expect(ciWorkflow).toContain("vp test");
+    expect(ciWorkflow).toContain("vp run check-all");
+    expect(ciWorkflow).not.toContain("\n        run: vp check\n");
+    expect(ciWorkflow).not.toContain("\n        run: vp test\n");
     expect(ciWorkflow).toContain("vp build");
     expect(ciWorkflow).not.toContain("pnpm/action-setup");
     expect(prepareAction).toContain(
@@ -799,7 +803,48 @@ Custom status surfaces section.
     ]);
     expect(renovateJson.vulnerabilityAlerts).toEqual({ enabled: true });
     expect(creation.files?.["pnpm-workspace.yaml"]).toBe(
-      "minimumReleaseAge: 2880\nminimumReleaseAgeStrict: true\nminimumReleaseAgeExclude:\n  - '@jaykingson/vite-plus-base'\n\npackages:\n  - packages/*\n",
+      "minimumReleaseAge: 2880\nminimumReleaseAgeStrict: true\nminimumReleaseAgeExclude:\n  - 'webpack'\n  - '@jaykingson/vite-plus-base'\n\npackages:\n  - packages/*\n",
+    );
+  });
+
+  it("keeps existing minimumReleaseAgeExclude entries and appends missing packages", async () => {
+    const { mergePnpmWorkspaceYaml } =
+      await import("../template/src/blocks/blockPackageJson/pnpm-workspace.ts");
+
+    expect(
+      mergePnpmWorkspaceYaml(
+        [
+          "minimumReleaseAge: 10080",
+          "minimumReleaseAgeStrict: false",
+          "minimumReleaseAgeExclude:",
+          "  - vite-plus",
+          "  - '@voidzero-dev/*'",
+          "  - oxlint",
+          "  - vitest",
+          "  - '@jaykingson/vite-plus-base'",
+          "  - vite-plus",
+          "packages:",
+          "  - packages/*",
+          "",
+        ].join("\n"),
+        ["@example/example-plugin", "@jaykingson/vite-plus-base", "  @example/example-plugin  "],
+      ),
+    ).toBe(
+      [
+        "minimumReleaseAge: 2880",
+        "minimumReleaseAgeStrict: true",
+        "minimumReleaseAgeExclude:",
+        "  - 'vite-plus'",
+        "  - '@voidzero-dev/*'",
+        "  - 'oxlint'",
+        "  - 'vitest'",
+        "  - '@jaykingson/vite-plus-base'",
+        "  - '@example/example-plugin'",
+        "",
+        "packages:",
+        "  - packages/*",
+        "",
+      ].join("\n"),
     );
   });
 
@@ -863,6 +908,49 @@ Custom status surfaces section.
       creation.suggestions?.some((line) => line.includes("Removed the direct typescript")),
     ).toBe(true);
     expect(readVsCodeSettings(creation.files)["js/ts.tsdk.path"]).toBe("./node_modules/tsrs/tsdk");
+  });
+
+  it("adds the recursive check-all step when a package defines it and drops it on the next bingo", async () => {
+    const workspace = "packages:\n  - packages/*\n";
+    const withCheckAll = JSON.stringify({
+      name: "lib",
+      scripts: { "check-all": "node check.js" },
+    });
+    const withoutCheckAll = JSON.stringify({ name: "lib", scripts: { build: "vp build" } });
+
+    const added = await produceTemplate(stratumTemplate, {
+      mode: "setup",
+      options: templateOptions,
+      files: {
+        "package.json": existingPackageJson,
+        "pnpm-workspace.yaml": workspace,
+        packages: { lib: { "package.json": withCheckAll } },
+      },
+    } as unknown as Parameters<typeof produceTemplate>[1]);
+
+    const addedPackage = JSON.parse(added.files?.["package.json"] as string);
+    expect(addedPackage.scripts.test).toBe("vp test");
+    expect(addedPackage.scripts["check-all"]).toBe("vp check && vp test && vp run -r check-all");
+
+    const removed = await produceTemplate(stratumTemplate, {
+      mode: "transition",
+      options: templateOptions,
+      files: {
+        "package.json": added.files?.["package.json"],
+        "pnpm-workspace.yaml": workspace,
+        packages: { lib: { "package.json": withoutCheckAll } },
+      },
+    } as unknown as Parameters<typeof produceTemplate>[1]);
+
+    const removedPackage = JSON.parse(removed.files?.["package.json"] as string);
+    expect(removedPackage.scripts.test).toBe("vp test");
+    expect(removedPackage.scripts["check-all"]).toBe("vp check && vp test");
+  });
+
+  it("dogfoods the checks agent doc", () => {
+    expect(readFileSync(new URL("../../../docs/agents/checks.md", import.meta.url), "utf8")).toBe(
+      checksAgentDoc,
+    );
   });
 
   it("dogfoods the TypeScript agent doc", () => {

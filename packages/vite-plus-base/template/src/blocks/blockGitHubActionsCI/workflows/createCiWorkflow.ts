@@ -5,13 +5,11 @@ import { createMultiWorkflowFile } from "../../files/createMultiWorkflowFile.ts"
 import type { WorkspaceShape } from "../../intake/detectWorkspaceShape.ts";
 
 function verificationSteps(workspaceShape: WorkspaceShape) {
-  const testCommand = workspaceShape === "package-workspace" ? "vp run -r test" : "vp test";
   const buildCommand = workspaceShape === "package-workspace" ? "vp run -r build" : "vp build";
 
   return [
     { run: "vp install --frozen-lockfile" },
-    { run: "vp check" },
-    { run: testCommand },
+    { run: "vp run check-all" },
     { run: buildCommand },
   ];
 }

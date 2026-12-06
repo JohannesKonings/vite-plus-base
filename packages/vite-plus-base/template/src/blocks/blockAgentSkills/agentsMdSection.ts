@@ -4,6 +4,7 @@ const CANONICAL_SUBSECTIONS = [
   "Triage labels",
   "Domain docs",
   "TypeScript",
+  "Checks",
   "GitHub Actions",
 ];
 
@@ -32,6 +33,11 @@ ${domainSummary} See \`docs/agents/domain.md\`.
       return `### TypeScript
 
 Type-check with \`vp check\` (\`tsrs\`). \`@jaykingson/vite-plus-base\` owns the \`tsrs\` version. \`vp run bingo\` writes it into root devDependencies or the pnpm catalog. See \`docs/agents/typescript.md\`.
+`;
+    case "Checks":
+      return `### Checks
+
+\`vp check\` is format, lint, and types. \`test\` is Vitest. \`check-<thing>\` is one CLI check in the owning package. Root \`check-all\` runs everything. See \`docs/agents/checks.md\`.
 `;
     case "GitHub Actions":
       return `### GitHub Actions
