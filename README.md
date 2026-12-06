@@ -33,10 +33,10 @@ vp create @jaykingson:monorepo
 Select plugin packages when you create the repository. Vite+ 1.7 forwards arguments after `--` to the bin. `--plugins` takes package names. Each package default-exports a plugin from `<package>/vite-plus-base`. On a terminal, omitting the flag opens a multiselect of `createConfig.plugins` from `@jaykingson/create`, or asks for package names when that list is empty.
 
 ```bash
-vp create @jaykingson:monorepo -- --plugins @example/example-toolbox --example-toolbox.owner ada --directory ops
+vp create @jaykingson:monorepo -- --plugins @example/example-plugin --example-plugin.owner ada --directory ops
 ```
 
-`--example-toolbox.owner` is `--<plugin-id>.<option>`. The base creates the directories the plugin declares (default `[id]`) and lists its preset on `bingo.plugins`. See [docs/agents/create.md](docs/agents/create.md) and [docs/design/bingo-blocks-plugin.md](docs/design/bingo-blocks-plugin.md).
+`--example-plugin.owner` is `--<plugin-id>.<option>`. The base creates the directories the plugin declares (default `[id]`) and lists its preset on `bingo.plugins`. See [docs/agents/create.md](docs/agents/create.md) and [docs/design/bingo-blocks-plugin.md](docs/design/bingo-blocks-plugin.md).
 
 ## Consumer wiring
 

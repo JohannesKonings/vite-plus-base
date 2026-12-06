@@ -32,7 +32,7 @@ The DevTools packages are `^0.9.1`, the newest release older than the 2-day mini
 
 ```bash
 vp create @jaykingson:monorepo -- --directory my-repo
-vp create @jaykingson:monorepo -- --plugins @example/example-toolbox --example-toolbox.owner ada --directory ops
+vp create @jaykingson:monorepo -- --plugins @example/example-plugin --example-plugin.owner ada --directory ops
 ```
 
 `--plugins` takes npm package names. The package must default-export `definePlugin(...)` from `<package>/vite-plus-base` and peer this package. A terminal with no flag shows a multiselect of `@jaykingson/create` `createConfig.plugins`, or a free-text prompt when that list is empty. `--no-plugins` selects none. Vite+ 1.7 only forwards template arguments that come after `--`, and it inherits the terminal, so the prompt works there.
@@ -56,8 +56,8 @@ const notes = base.createBlock({
 
 export default definePlugin({
   apiVersion: 1,
-  id: "example-toolbox",
-  description: "Example toolbox blocks for one application package.",
+  id: "example-plugin",
+  description: "Example plugin blocks for one application package.",
   directories: ["apps/example-app"],
   options: {
     owner: { type: "string", message: "Package owner", default: "ada" },
@@ -65,7 +65,7 @@ export default definePlugin({
   blocks: [notes],
   preset(options) {
     return base.createPreset({
-      about: { name: "@example/example-toolbox" },
+      about: { name: "@example/example-plugin" },
       blocks: [notes],
     });
   },
@@ -74,7 +74,7 @@ export default definePlugin({
 
 ```json
 {
-  "name": "@example/example-toolbox",
+  "name": "@example/example-plugin",
   "type": "module",
   "exports": { "./vite-plus-base": "./dist/index.js" },
   "peerDependencies": { "@jaykingson/vite-plus-base": ">=0.0.19" }
@@ -83,7 +83,7 @@ export default definePlugin({
 
 `blocks` and `preset` use the same Stratum block and preset shape this runner already merges. `apiVersion` other than `1` fails at load, and the error names the supported version. File paths are package-relative (`EXAMPLE.md`). A repo-relative path must sit inside `directories`.
 
-Toolbox tests import `@jaykingson/vite-plus-base/testing` so the checker stays off the config entry:
+Plugin tests import `@jaykingson/vite-plus-base/testing` so the checker stays off the config entry:
 
 ```ts
 import { assertPluginContract } from "@jaykingson/vite-plus-base/testing";

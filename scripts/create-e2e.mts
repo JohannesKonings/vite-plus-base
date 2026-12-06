@@ -23,7 +23,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 
-const examplePackage = "@example/example-toolbox";
+const examplePackage = "@example/example-plugin";
 const exampleOption = "owner";
 const exampleValue = "e2e-owner";
 const exampleDirectory = "apps/example-app";
@@ -105,7 +105,7 @@ async function main() {
       templateArgs: [
         "--plugins",
         examplePackage,
-        `--example-toolbox.${exampleOption}`,
+        `--example-plugin.${exampleOption}`,
         exampleValue,
       ],
       async verify(project) {
@@ -277,8 +277,8 @@ async function publishedVersion(name: string) {
 }
 
 async function prepareExamplePlugin(scratch: string) {
-  const sourceRoot = path.join(repoRoot, "packages/vite-plus-base/tests/fixtures/example-toolbox");
-  const publishRoot = path.join(scratch, "example-toolbox");
+  const sourceRoot = path.join(repoRoot, "packages/vite-plus-base/tests/fixtures/example-plugin");
+  const publishRoot = path.join(scratch, "example-plugin");
   await mkdir(publishRoot, { recursive: true });
 
   const source = await readFile(path.join(sourceRoot, "index.ts"), "utf8");

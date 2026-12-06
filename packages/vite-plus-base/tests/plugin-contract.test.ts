@@ -28,24 +28,24 @@ import {
 } from "../template/src/plugins/wire-plugins.ts";
 import { readInvocation } from "../template/run.ts";
 
-const exampleToolboxRoot = fileURLToPath(new URL("./fixtures/example-toolbox", import.meta.url));
+const examplePluginRoot = fileURLToPath(new URL("./fixtures/example-plugin", import.meta.url));
 const unsupportedRoot = fileURLToPath(new URL("./fixtures/unsupported-api", import.meta.url));
 
 const exampleChoice = {
-  name: "@example/example-toolbox",
-  description: "Example toolbox blocks for one application package.",
+  name: "@example/example-plugin",
+  description: "Example plugin blocks for one application package.",
 };
 
 describe("plugin package contract", () => {
   it("loads the fixture through the vite-plus-base subpath export", async () => {
     const root = await mkdtemp(path.join(tmpdir(), "vite-plus-base-plugin-"));
     try {
-      await linkPackage(root, "@example/example-toolbox", exampleToolboxRoot);
-      const plugin = await loadPluginPackage("@example/example-toolbox", root);
+      await linkPackage(root, "@example/example-plugin", examplePluginRoot);
+      const plugin = await loadPluginPackage("@example/example-plugin", root);
       expect(plugin).toMatchObject({
         apiVersion: 1,
-        id: "example-toolbox",
-        packageName: "@example/example-toolbox",
+        id: "example-plugin",
+        packageName: "@example/example-plugin",
         version: "0.0.0",
         directories: ["apps/example-app"],
       });
@@ -55,8 +55,8 @@ describe("plugin package contract", () => {
         default: "ada",
       });
       await expect(
-        assertPluginContract(plugin, { packageRoot: exampleToolboxRoot }),
-      ).resolves.toMatchObject({ id: "example-toolbox" });
+        assertPluginContract(plugin, { packageRoot: examplePluginRoot }),
+      ).resolves.toMatchObject({ id: "example-plugin" });
     } finally {
       await rm(root, { recursive: true, force: true });
     }
@@ -87,20 +87,20 @@ describe("plugin package contract", () => {
   it("defaults directories to the plugin id and rejects writes outside them", async () => {
     const inside = definePlugin({
       apiVersion: 1,
-      id: "example-toolbox",
+      id: "example-plugin",
       description: "Defaults to one directory named after the id.",
       blocks: [
         {
           about: { name: "Notes" },
           produce() {
-            return { files: { "example-toolbox/NOTES.md": "notes\n" } };
+            return { files: { "example-plugin/NOTES.md": "notes\n" } };
           },
         },
       ],
-      preset: { about: { name: "@example/example-toolbox" }, blocks: [] },
+      preset: { about: { name: "@example/example-plugin" }, blocks: [] },
     });
-    expect(inside.directories).toEqual(["example-toolbox"]);
-    await expect(assertPluginContract(inside)).resolves.toMatchObject({ id: "example-toolbox" });
+    expect(inside.directories).toEqual(["example-plugin"]);
+    await expect(assertPluginContract(inside)).resolves.toMatchObject({ id: "example-plugin" });
 
     const outside = {
       ...inside,
@@ -120,7 +120,7 @@ describe("plugin package contract", () => {
   it("resolves --<id>.<option> and falls back to the default", async () => {
     const plugin = definePlugin({
       apiVersion: 1,
-      id: "example-toolbox",
+      id: "example-plugin",
       description: "Options.",
       blocks: [],
       options: {
@@ -133,31 +133,31 @@ describe("plugin package contract", () => {
     expect(plugin.preset({ owner: "grace" }).about).toEqual({ name: "grace" });
 
     expect(
-      readInvocation(["--plugins", "@example/example-toolbox", "--example-toolbox.owner", "grace"]),
+      readInvocation(["--plugins", "@example/example-plugin", "--example-plugin.owner", "grace"]),
     ).toMatchObject({
-      pluginPackages: ["@example/example-toolbox"],
-      pluginOptionFlags: { "example-toolbox": { owner: "grace" } },
+      pluginPackages: ["@example/example-plugin"],
+      pluginOptionFlags: { "example-plugin": { owner: "grace" } },
       pluginsSpecified: true,
     });
     expect(
-      readInvocation(["--example-toolbox.owner=grace", "--plugins=@example/example-toolbox"]),
+      readInvocation(["--example-plugin.owner=grace", "--plugins=@example/example-plugin"]),
     ).toMatchObject({
-      pluginOptionFlags: { "example-toolbox": { owner: "grace" } },
+      pluginOptionFlags: { "example-plugin": { owner: "grace" } },
     });
 
     await expect(
       resolvePluginOptionValues({
-        flags: { "example-toolbox": { owner: "grace" } },
+        flags: { "example-plugin": { owner: "grace" } },
         plugins: [plugin],
         tty: false,
       }),
-    ).resolves.toEqual({ "example-toolbox": { owner: "grace" } });
+    ).resolves.toEqual({ "example-plugin": { owner: "grace" } });
     await expect(
       resolvePluginOptionValues({ flags: {}, plugins: [plugin], tty: false }),
-    ).resolves.toEqual({ "example-toolbox": { owner: "ada" } });
+    ).resolves.toEqual({ "example-plugin": { owner: "ada" } });
     await expect(
       resolvePluginOptionValues({
-        flags: { "example-toolbox": { missing: "x" } },
+        flags: { "example-plugin": { missing: "x" } },
         plugins: [plugin],
         tty: false,
       }),
@@ -167,7 +167,7 @@ describe("plugin package contract", () => {
   it("derives the release-age exclude list from configured plugin imports", async () => {
     const root = await mkdtemp(path.join(tmpdir(), "vite-plus-base-age-"));
     try {
-      await linkPackage(root, "@example/example-toolbox", exampleToolboxRoot);
+      await linkPackage(root, "@example/example-plugin", examplePluginRoot);
       await writeFile(
         path.join(root, "package.json"),
         `${JSON.stringify({ name: "fixture", private: true }, null, 2)}\n`,
@@ -180,14 +180,14 @@ describe("plugin package contract", () => {
       );
       await writeFile(
         path.join(root, "apps/example-app/vite.config.ts"),
-        `import exampleToolbox from "@example/example-toolbox/vite-plus-base";\nexport default { plugin: exampleToolbox };\n`,
+        `import examplePlugin from "@example/example-plugin/vite-plus-base";\nexport default { plugin: examplePlugin };\n`,
       );
 
       await runBingo(root, { skipScripts: true });
 
       const yaml = await readFile(path.join(root, "pnpm-workspace.yaml"), "utf8");
       expect(yaml).toContain("  - '@jaykingson/vite-plus-base'\n");
-      expect(yaml).toContain("  - '@example/example-toolbox'\n");
+      expect(yaml).toContain("  - '@example/example-plugin'\n");
       expect(yaml).not.toMatch(/cdk/);
       const renovate = JSON.parse(
         (await readFile(path.join(root, "renovate.json"), "utf8"))
@@ -199,7 +199,7 @@ describe("plugin package contract", () => {
       };
       expect(renovate.packageRules[0]?.matchPackageNames).toEqual([
         "@jaykingson/vite-plus-base",
-        "@example/example-toolbox",
+        "@example/example-plugin",
       ]);
     } finally {
       await rm(root, { recursive: true, force: true });
@@ -209,25 +209,25 @@ describe("plugin package contract", () => {
 
 describe("plugin selection", () => {
   it("parses package names and keeps --no-plugins", () => {
-    expect(readInvocation(["--plugins", "@example/example-toolbox"])).toMatchObject({
-      pluginPackages: ["@example/example-toolbox"],
+    expect(readInvocation(["--plugins", "@example/example-plugin"])).toMatchObject({
+      pluginPackages: ["@example/example-plugin"],
       pluginsSpecified: true,
     });
     expect(
-      readInvocation(["--plugins=@example/example-toolbox,@example/example-toolbox"]),
+      readInvocation(["--plugins=@example/example-plugin,@example/example-plugin"]),
     ).toMatchObject({
-      pluginPackages: ["@example/example-toolbox"],
+      pluginPackages: ["@example/example-plugin"],
     });
     expect(readInvocation(["--no-plugins"])).toMatchObject({
       noPlugins: true,
       pluginsSpecified: true,
     });
     expect(readInvocation([])).toMatchObject({ pluginsSpecified: false });
-    expect(() => readInvocation(["--plugins", "@example/example-toolbox", "--no-plugins"])).toThrow(
+    expect(() => readInvocation(["--plugins", "@example/example-plugin", "--no-plugins"])).toThrow(
       /either --plugins or --no-plugins/,
     );
-    expect(parsePackageNames(" @example/example-toolbox, @example/other ")).toEqual([
-      "@example/example-toolbox",
+    expect(parsePackageNames(" @example/example-plugin, @example/other ")).toEqual([
+      "@example/example-plugin",
       "@example/other",
     ]);
   });
@@ -240,11 +240,11 @@ describe("plugin selection", () => {
       selectPluginPackageNames({
         choices: [exampleChoice],
         explicit: true,
-        packageNames: ["@example/example-toolbox"],
+        packageNames: ["@example/example-plugin"],
         tty: true,
         ask,
       }),
-    ).resolves.toEqual(["@example/example-toolbox"]);
+    ).resolves.toEqual(["@example/example-plugin"]);
     await expect(
       selectPluginPackageNames({ choices: [exampleChoice], explicit: false, tty: false, ask }),
     ).resolves.toEqual([]);
@@ -253,17 +253,17 @@ describe("plugin selection", () => {
         choices: [exampleChoice],
         explicit: false,
         tty: true,
-        ask: async () => ["@example/example-toolbox"],
+        ask: async () => ["@example/example-plugin"],
       }),
-    ).resolves.toEqual(["@example/example-toolbox"]);
+    ).resolves.toEqual(["@example/example-plugin"]);
     await expect(
       selectPluginPackageNames({
         choices: [],
         explicit: false,
         tty: true,
-        askFreeText: async () => "@example/example-toolbox, @example/other",
+        askFreeText: async () => "@example/example-plugin, @example/other",
       }),
-    ).resolves.toEqual(["@example/example-toolbox", "@example/other"]);
+    ).resolves.toEqual(["@example/example-plugin", "@example/other"]);
 
     expect(
       readCreatePluginChoices({
@@ -306,8 +306,8 @@ describe("wire selected plugins", () => {
   const plugin = {
     ...definePlugin({
       apiVersion: 1,
-      id: "example-toolbox",
-      description: "Example toolbox blocks for one application package.",
+      id: "example-plugin",
+      description: "Example plugin blocks for one application package.",
       directories: ["apps/example-app", "apps/example-setup"],
       options: {
         owner: { type: "string", message: "Package owner", default: "ada" },
@@ -317,7 +317,7 @@ describe("wire selected plugins", () => {
         return { about: { name: options.owner }, blocks: [] };
       },
     }),
-    packageName: "@example/example-toolbox",
+    packageName: "@example/example-plugin",
     version: "0.0.0",
   };
 
@@ -330,13 +330,13 @@ describe("wire selected plugins", () => {
         path.join(root, "package.json"),
         `${JSON.stringify({ name: "ops", private: true }, null, 2)}\n`,
       );
-      const values = { "example-toolbox": { owner: "ada" } };
+      const values = { "example-plugin": { owner: "ada" } };
       await wireSelectedPlugins(root, [plugin], values, "0.0.19");
       const first = await snapshot(root);
       await wireSelectedPlugins(root, [plugin], values, "0.0.19");
       expect(await snapshot(root)).toEqual(first);
       expect(first["vite.config.ts"]).toContain("defineWorkspaceConfig");
-      expect(first["vite.config.ts"]).not.toContain("example-toolbox");
+      expect(first["vite.config.ts"]).not.toContain("example-plugin");
       expect(first["apps/example-app/vite.config.ts"]).toBe(
         renderScopedConfig({
           helper: "defineApplicationConfig",
@@ -346,14 +346,14 @@ describe("wire selected plugins", () => {
         }),
       );
       expect(first["apps/example-app/vite.config.ts"]).toContain(
-        'from "@example/example-toolbox/vite-plus-base"',
+        'from "@example/example-plugin/vite-plus-base"',
       );
       expect(first["apps/example-app/vite.config.ts"]).toContain(
-        'exampleToolbox.preset({ owner: "ada" })',
+        'examplePlugin.preset({ owner: "ada" })',
       );
       expect(JSON.parse(first["apps/example-setup/package.json"]).devDependencies).toEqual({
         "@jaykingson/vite-plus-base": "0.0.19",
-        "@example/example-toolbox": "0.0.0",
+        "@example/example-plugin": "0.0.0",
       });
       expect(first["pnpm-workspace.yaml"]).toContain("apps/*");
     } finally {
@@ -366,13 +366,13 @@ describe("wire selected plugins", () => {
     const workspacePlugin = {
       ...definePlugin({
         apiVersion: 1,
-        id: "example-toolbox",
+        id: "example-plugin",
         description: "Workspace notes.",
         directories: ["."],
         blocks: [],
-        preset: { about: { name: "@example/example-toolbox" }, blocks: [] },
+        preset: { about: { name: "@example/example-plugin" }, blocks: [] },
       }),
-      packageName: "@example/example-toolbox",
+      packageName: "@example/example-plugin",
       version: "1.2.3",
     };
     try {
@@ -384,24 +384,24 @@ describe("wire selected plugins", () => {
       await writeFile(path.join(root, "vite.config.ts"), scaffoldViteConfigSource);
       await wireSelectedPlugins(root, [workspacePlugin], {}, "0.0.19");
       const config = await readFile(path.join(root, "vite.config.ts"), "utf8");
-      expect(config).toContain('from "@example/example-toolbox/vite-plus-base"');
-      expect(config).toContain("plugins: [exampleToolbox.preset],");
+      expect(config).toContain('from "@example/example-plugin/vite-plus-base"');
+      expect(config).toContain("plugins: [examplePlugin.preset],");
       const manifest = JSON.parse(await readFile(path.join(root, "package.json"), "utf8")) as {
         devDependencies: Record<string, string>;
       };
-      expect(manifest.devDependencies["@example/example-toolbox"]).toBe("catalog:");
+      expect(manifest.devDependencies["@example/example-plugin"]).toBe("catalog:");
       expect(manifest.devDependencies["@jaykingson/vite-plus-base"]).toBe("catalog:");
       const yaml = await readFile(path.join(root, "pnpm-workspace.yaml"), "utf8");
-      expect(yaml).toContain('"@example/example-toolbox": 1.2.3');
+      expect(yaml).toContain('"@example/example-plugin": 1.2.3');
     } finally {
       await rm(root, { recursive: true, force: true });
     }
   });
 
   it("writes a version range when the workspace has no catalog", () => {
-    const result = withDevDependencies({}, { "@example/example-toolbox": "0.0.0" }, false);
+    const result = withDevDependencies({}, { "@example/example-plugin": "0.0.0" }, false);
     expect(result.packageJson.devDependencies).toEqual({
-      "@example/example-toolbox": "0.0.0",
+      "@example/example-plugin": "0.0.0",
     });
     expect(result.pins).toEqual([]);
   });

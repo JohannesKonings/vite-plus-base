@@ -10,11 +10,11 @@ import {
 } from "./plugin.ts";
 
 /**
- * Contract checker for toolbox packages.
+ * Contract checker for plugin packages.
  *
  * Import it from `@jaykingson/vite-plus-base/testing`, not the main entry.
  * The main entry is the config API (`defineWorkspaceConfig` and friends) and
- * stays free of test helpers. A toolbox already peers this package, so the
+ * stays free of test helpers. A plugin package already peers this package, so the
  * checker adds no test runner: call it from `vite-plus/test`, `node:test`, or
  * any other runner and let it throw.
  *
@@ -38,7 +38,7 @@ export class PluginContractError extends Error {
 }
 
 export type PluginContractOptions = {
-  /** Directory that contains the toolbox `package.json`. */
+  /** Directory that contains the plugin package's `package.json`. */
   packageRoot?: string;
   /** Option values passed when producing blocks. Defaults to `""`. */
   optionValues?: Readonly<Record<string, string>>;

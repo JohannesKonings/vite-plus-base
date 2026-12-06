@@ -5,10 +5,11 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vite-plus/test";
 
 /**
- * Concrete toolbox ids. Built by concatenation so this file does not itself
- * contain the names it forbids.
+ * Forbidden names are built by concatenation so this file does not itself
+ * contain the text it forbids.
  */
-const CONCRETE_PLUGIN_NAMES = ["cdk" + "-toolbox", "webapp" + "-toolbox"];
+const FORBIDDEN_WORD = "tool" + "box";
+const CONCRETE_PLUGIN_NAMES = [`cdk-${FORBIDDEN_WORD}`, `webapp-${FORBIDDEN_WORD}`];
 
 const SKIP_DIRECTORIES = new Set(["node_modules", "dist", "coverage"]);
 
@@ -20,6 +21,11 @@ describe("plugin-agnostic base", () => {
 
   it("does not name a concrete plugin in source, template, tests, or docs", async () => {
     const hits = await findNames(packageRoot(), CONCRETE_PLUGIN_NAMES);
+    expect(hits).toEqual([]);
+  });
+
+  it("does not use the forbidden concept word in source, template, tests, or docs", async () => {
+    const hits = await findNames(packageRoot(), [FORBIDDEN_WORD]);
     expect(hits).toEqual([]);
   });
 });

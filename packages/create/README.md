@@ -22,4 +22,4 @@ vp create @jaykingson:monorepo
 vp create @jaykingson:monorepo -- --plugins @jaykingson/cdk-toolbox --directory ops
 ```
 
-Further toolbox templates (a separate `vp create` entry, not a plugin of `monorepo`) would be additional `createConfig.templates` entries. None are published yet.
+Further templates (a separate `vp create` entry, not a plugin of `monorepo`) would be additional `createConfig.templates` entries. None are published yet.

@@ -37,7 +37,7 @@ describe("@jaykingson/create", () => {
     for (const plugin of plugins) {
       expect(plugin.name.length).toBeGreaterThan(0);
       expect(plugin.description.length).toBeGreaterThan(0);
-      expect(plugin.name).not.toContain("example-toolbox");
+      expect(plugin.name).not.toContain("example-plugin");
     }
   });
 });

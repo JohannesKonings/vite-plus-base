@@ -13,10 +13,10 @@ function notesBlock(owner: string) {
   };
 }
 
-const exampleToolbox = definePlugin({
+const examplePlugin = definePlugin({
   apiVersion: 1,
-  id: "example-toolbox",
-  description: "Example toolbox blocks for one application package.",
+  id: "example-plugin",
+  description: "Example plugin blocks for one application package.",
   directories: ["apps/example-app"],
   options: {
     owner: {
@@ -28,10 +28,10 @@ const exampleToolbox = definePlugin({
   blocks: [notesBlock("ada")],
   preset(options) {
     return {
-      about: { name: "@example/example-toolbox" },
+      about: { name: "@example/example-plugin" },
       blocks: [notesBlock(options.owner)],
     };
   },
 });
 
-export default exampleToolbox;
+export default examplePlugin;

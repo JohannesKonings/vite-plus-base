@@ -56,7 +56,7 @@ export type GlossaryMapEntry = z.infer<typeof glossaryMapEntrySchema>;
 
 /**
  * A block, a preset, or a nested array of those. Falsy entries are skipped,
- * matching Vite's `plugins` option. Kept as `unknown` so a toolbox can pass
+ * matching Vite's `plugins` option. Kept as `unknown` so a plugin can pass
  * the Stratum block it created with `base.createBlock`.
  */
 export type BingoPlugin = unknown;

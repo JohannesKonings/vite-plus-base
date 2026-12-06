@@ -1,7 +1,7 @@
 /**
  * The only plugin interface this package defines.
  *
- * A toolbox package default-exports `definePlugin(...)` from
+ * A plugin package default-exports `definePlugin(...)` from
  * `<package>/vite-plus-base` and lists `@jaykingson/vite-plus-base` as a peer
  * dependency. The base loads that subpath. It does not keep a list of plugins.
  *

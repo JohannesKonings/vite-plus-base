@@ -16,9 +16,9 @@ A plugin package default-exports `definePlugin(...)` from `<package>/vite-plus-b
 
 `@jaykingson/create` `createConfig.plugins` is the multiselect catalog: `{ name, description }` next to `templates`. That manifest is the only place this repository names a real plugin package. The base package, its tests, and its docs do not. When the catalog is empty, or the manifest cannot be resolved, a terminal asks for comma-separated package names.
 
-On a terminal, setup with no plugin flag opens that multiselect or the free-text prompt. `--plugins @example/example-toolbox` (repeatable, or comma-separated) selects without a prompt. `--no-plugins` selects none. A non-terminal run with no flag selects none. A package that does not export the subpath fails before its directories are written.
+On a terminal, setup with no plugin flag opens that multiselect or the free-text prompt. `--plugins @example/example-plugin` (repeatable, or comma-separated) selects without a prompt. `--no-plugins` selects none. A non-terminal run with no flag selects none. A package that does not export the subpath fails before its directories are written.
 
-Create-time options use `--<plugin-id>.<option> <value>` or `--<plugin-id>.<option>=<value>`. `id` is the plugin's slug, not the package name. Example: `--example-toolbox.owner ada`. A missing flag on a terminal prompts with the option message. Otherwise the default is used, or setup fails and names the flag.
+Create-time options use `--<plugin-id>.<option> <value>` or `--<plugin-id>.<option>=<value>`. `id` is the plugin's slug, not the package name. Example: `--example-plugin.owner ada`. A missing flag on a terminal prompts with the option message. Otherwise the default is used, or setup fails and names the flag.
 
 Setup writes the base files, installs each selected package, and creates every directory in `directories` (default `[id]`):
 
@@ -39,7 +39,7 @@ Checked in Vite+ 1.7.0 (`v1.7.0`). `vp create @jaykingson:monorepo` resolves the
 Arguments after `--` are the template's. Vite+ runs `pnpm dlx @jaykingson/vite-plus-base` plus those arguments (the workspace package manager's dlx). `--plugins` is not a `vp create` flag, so it has to come after `--`. `vp create --directory` is rejected for an npm template; pass `--directory` to the bin instead.
 
 ```bash
-vp create @jaykingson:monorepo -- --plugins @example/example-toolbox --example-toolbox.owner ada --directory ops
+vp create @jaykingson:monorepo -- --plugins @example/example-plugin --example-plugin.owner ada --directory ops
 ```
 
 `pnpm dlx` is spawned with stdin, stdout, and stderr inherited, so a real terminal still looks like a terminal inside the bin and the multiselect runs. Without a terminal, pass `--plugins`.

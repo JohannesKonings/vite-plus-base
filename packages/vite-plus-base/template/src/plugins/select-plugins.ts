@@ -117,7 +117,7 @@ export function pluginSelectionHelp(): string {
     "  --plugins <package>[,<package>...]  npm package names. Each must export <package>/vite-plus-base",
     "  --no-plugins                         Select none",
     "  --<plugin-id>.<option> <value>       Create-time option. Repeat for each option.",
-    "                                       Example: --example-toolbox.owner ada",
+    "                                       Example: --example-plugin.owner ada",
     "  A terminal with no flag opens a multiselect of createConfig.plugins from",
     "  @jaykingson/create. An empty catalog asks for package names instead.",
     "  Any other run selects none.",

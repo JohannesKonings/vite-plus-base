@@ -19,7 +19,7 @@ Multi-context: see `GLOSSARY-MAP.md` for per-context glossaries. See `docs/agent
 
 ### Bingo plugins
 
-Toolbox blocks are listed in `bingo.plugins`. The design is `docs/design/bingo-blocks-plugin.md`. See `docs/agents/bingo-blocks.md`.
+Plugin blocks are listed in `bingo.plugins`. The design is `docs/design/bingo-blocks-plugin.md`. See `docs/agents/bingo-blocks.md`.
 
 ### TypeScript
 
@@ -31,7 +31,7 @@ CI runner images and action versions are pinned by `@jaykingson/vite-plus-base`.
 
 ### vp create
 
-`vp create @jaykingson` scaffolds a repository (`vp create @jaykingson:monorepo` selects it directly). Pass plugin package names after `--` (`--plugins @example/example-toolbox`). Option flags are `--<plugin-id>.<option>`. `vp run bingo` re-applies the template from `bingo.plugins` and does not ask again. See `docs/agents/create.md`.
+`vp create @jaykingson` scaffolds a repository (`vp create @jaykingson:monorepo` selects it directly). Pass plugin package names after `--` (`--plugins @example/example-plugin`). Option flags are `--<plugin-id>.<option>`. `vp run bingo` re-applies the template from `bingo.plugins` and does not ask again. See `docs/agents/create.md`.
 
 ### Vite DevTools
 
