@@ -40,6 +40,7 @@ export type {
   VitePlusBasePluginInput,
   VitePlusBasePluginOptions,
   VitePlusBasePluginPreset,
+  VitePlusBasePluginPresetFunction,
   VitePlusBasePluginStringOption,
 } from "./plugin.ts";
 

@@ -136,7 +136,7 @@ Peer dependency for a plugin lib: `@jaykingson/vite-plus-base` at `>=` the relea
 Approved 2026-12-05. The base defines one plugin interface and does not name any toolbox.
 
 ```ts
-import { definePlugin, type VitePlusBasePlugin } from "@jaykingson/vite-plus-base";
+import { definePlugin } from "@jaykingson/vite-plus-base";
 import { base } from "@jaykingson/vite-plus-base/bingo";
 
 const notes = base.createBlock({
@@ -146,7 +146,7 @@ const notes = base.createBlock({
   },
 });
 
-const exampleToolbox: VitePlusBasePlugin = definePlugin({
+const exampleToolbox = definePlugin({
   apiVersion: 1,
   id: "example-toolbox",
   description: "Example toolbox blocks for one application package.",
@@ -165,6 +165,8 @@ const exampleToolbox: VitePlusBasePlugin = definePlugin({
 
 export default exampleToolbox;
 ```
+
+`definePlugin` keeps the authored `preset`. A function preset stays callable with that plugin's option keys, which is what the generated `binding.preset({ ... })` typechecks against. Annotating the result as `VitePlusBasePlugin` widens the function. The stored plugin type uses a bivariant `VitePlusBasePluginPresetFunction`, so the narrower function still satisfies `VitePlusBasePlugin` at the loader.
 
 | Field         | Role                                                                                                                                                                                           |
 | ------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

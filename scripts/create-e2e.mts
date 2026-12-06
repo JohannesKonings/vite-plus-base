@@ -12,14 +12,21 @@
  * `pnpm-workspace.yaml`. The create parent directory also has
  * an `.npmrc` whose `registry` points at the local Verdaccio, which is what
  * `vp create` reads when it fetches `@jaykingson/create`. Verdaccio does not
- * proxy `@jaykingson/create` or `@jaykingson/vite-plus-base`, so dlx cannot
- * fall back to an older npm release that lacks the `vite-plus-base` bin.
+ * proxy `@jaykingson/create`, `@jaykingson/vite-plus-base`, or the in-repo
+ * example plugin, so dlx cannot fall back to an older npm release that lacks
+ * the `vite-plus-base` bin, and the example plugin is never fetched from npm.
  */
 import { spawn } from "node:child_process";
 import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
+import { stripTypeScriptTypes } from "node:module";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
+
+const examplePackage = "@example/example-toolbox";
+const exampleOption = "owner";
+const exampleValue = "e2e-owner";
+const exampleDirectory = "apps/example-app";
 
 const repoRoot = path.resolve(new URL("..", import.meta.url).pathname);
 const registryHost = "127.0.0.1";
@@ -67,6 +74,12 @@ async function main() {
     await run("vp", ["pack"], { cwd: path.join(repoRoot, "packages/vite-plus-base") });
     await publish(path.join(repoRoot, "packages/create"), publishProcessEnv);
     await publish(path.join(repoRoot, "packages/vite-plus-base"), publishProcessEnv);
+    const exampleRoot = await prepareExamplePlugin(scratch);
+    await publish(exampleRoot, publishProcessEnv);
+    const exampleVersion = await publishedVersion(examplePackage);
+    if (!exampleVersion) {
+      throw new Error(`local registry is missing ${examplePackage}.`);
+    }
 
     const version = JSON.parse(
       await readFile(path.join(repoRoot, "packages/vite-plus-base/package.json"), "utf8"),
@@ -83,6 +96,21 @@ async function main() {
       env: createEnv,
       npmrc: installNpmrc,
       scratch,
+    });
+    await scaffoldAndVerify({
+      directoryName: "e2e-plugin-app",
+      env: createEnv,
+      npmrc: installNpmrc,
+      scratch,
+      templateArgs: [
+        "--plugins",
+        examplePackage,
+        `--example-toolbox.${exampleOption}`,
+        exampleValue,
+      ],
+      async verify(project) {
+        await assertExamplePlugin(project);
+      },
     });
   } finally {
     stopProcessGroup(verdaccio);
@@ -114,6 +142,10 @@ async function startVerdaccio(scratch: string) {
       "    publish: $authenticated",
       "    unpublish: $authenticated",
       '  "@jaykingson/create":',
+      "    access: $all",
+      "    publish: $authenticated",
+      "    unpublish: $authenticated",
+      `  "${examplePackage}":`,
       "    access: $all",
       "    publish: $authenticated",
       "    unpublish: $authenticated",
@@ -244,13 +276,127 @@ async function publishedVersion(name: string) {
   return body["dist-tags"]?.latest;
 }
 
+async function prepareExamplePlugin(scratch: string) {
+  const sourceRoot = path.join(repoRoot, "packages/vite-plus-base/tests/fixtures/example-toolbox");
+  const publishRoot = path.join(scratch, "example-toolbox");
+  await mkdir(publishRoot, { recursive: true });
+
+  const source = await readFile(path.join(sourceRoot, "index.ts"), "utf8");
+  const rewritten = source.replaceAll(
+    'from "../../../src/plugin.ts"',
+    'from "@jaykingson/vite-plus-base"',
+  );
+  if (rewritten.includes("../src/plugin")) {
+    throw new Error("the example fixture still imports the base package source.");
+  }
+  await writeFile(
+    path.join(publishRoot, "index.js"),
+    stripTypeScriptTypes(rewritten, { mode: "strip" }),
+  );
+  await writeFile(
+    path.join(publishRoot, "index.d.ts"),
+    [
+      'import type { VitePlusBasePlugin, VitePlusBasePluginPreset } from "@jaykingson/vite-plus-base";',
+      "",
+      'declare const plugin: Omit<VitePlusBasePlugin, "preset"> & {',
+      "  preset: (options: { readonly owner: string }) => VitePlusBasePluginPreset;",
+      "};",
+      "export default plugin;",
+      "",
+    ].join("\n"),
+  );
+
+  const manifest = JSON.parse(await readFile(path.join(sourceRoot, "package.json"), "utf8")) as {
+    private?: boolean;
+    exports?: unknown;
+    [key: string]: unknown;
+  };
+  delete manifest.private;
+  manifest.exports = {
+    "./vite-plus-base": {
+      types: "./index.d.ts",
+      default: "./index.js",
+    },
+  };
+  await writeFile(path.join(publishRoot, "package.json"), `${JSON.stringify(manifest, null, 2)}\n`);
+  return publishRoot;
+}
+
+async function assertExamplePlugin(project: string) {
+  const packageDirectory = path.join(project, exampleDirectory);
+  const notes = await readFile(path.join(packageDirectory, "EXAMPLE.md"), "utf8");
+  if (!notes.includes(`Owner: ${exampleValue}`)) {
+    throw new Error(
+      `${exampleDirectory}/EXAMPLE.md does not contain the ${exampleOption} value ${exampleValue}.`,
+    );
+  }
+
+  const config = await readFile(path.join(packageDirectory, "vite.config.ts"), "utf8");
+  if (!config.includes("defineApplicationConfig")) {
+    throw new Error(`${exampleDirectory}/vite.config.ts is not an application config.`);
+  }
+  if (!config.includes(`${exampleOption}: ${JSON.stringify(exampleValue)}`)) {
+    throw new Error(`${exampleDirectory}/vite.config.ts does not pass the ${exampleOption} flag.`);
+  }
+  if (!config.includes(`from ${JSON.stringify(`${examplePackage}/vite-plus-base`)}`)) {
+    throw new Error(`${exampleDirectory}/vite.config.ts does not import ${examplePackage}.`);
+  }
+
+  const workspace = await readFile(path.join(project, "pnpm-workspace.yaml"), "utf8");
+  const excluded = releaseAgeExcludeNames(workspace);
+  for (const name of ["@jaykingson/vite-plus-base", examplePackage]) {
+    if (!excluded.includes(name)) {
+      throw new Error(`minimumReleaseAgeExclude is missing ${name}.`);
+    }
+  }
+
+  const renovate = (await readFile(path.join(project, "renovate.json"), "utf8"))
+    .split("\n")
+    .filter((line) => !line.trim().startsWith("//"))
+    .join("\n");
+  const parsed = JSON.parse(renovate) as {
+    packageRules?: Array<{ matchPackageNames?: string[] }>;
+  };
+  const names = parsed.packageRules?.find((rule) => rule.matchPackageNames)?.matchPackageNames;
+  for (const name of ["@jaykingson/vite-plus-base", examplePackage]) {
+    if (!names?.includes(name)) {
+      throw new Error(`renovate minimumReleaseAge exclude is missing ${name}.`);
+    }
+  }
+}
+
+function releaseAgeExcludeNames(workspace: string): string[] {
+  const names: string[] = [];
+  let inList = false;
+  for (const line of workspace.split("\n")) {
+    const trimmed = line.trim();
+    if (trimmed.startsWith("minimumReleaseAgeExclude:")) {
+      inList = true;
+      continue;
+    }
+    if (!inList) {
+      continue;
+    }
+    if (trimmed.startsWith("- ")) {
+      names.push(trimmed.slice(2).replace(/^['"]|['"]$/g, ""));
+      continue;
+    }
+    if (trimmed.length > 0) {
+      break;
+    }
+  }
+  return names;
+}
+
 async function scaffoldAndVerify(options: {
   directoryName: string;
   env: NodeJS.ProcessEnv;
   npmrc: string;
   scratch: string;
+  templateArgs?: readonly string[];
+  verify?: (project: string) => Promise<void>;
 }) {
-  const parent = path.join(options.scratch, "plain");
+  const parent = path.join(options.scratch, `${options.directoryName}-parent`);
   await mkdir(parent, { recursive: true });
   await writeFile(path.join(parent, ".npmrc"), options.npmrc);
 
@@ -265,11 +411,15 @@ async function scaffoldAndVerify(options: {
       "--",
       "--directory",
       options.directoryName,
+      ...(options.templateArgs ?? []),
     ],
     { cwd: parent, env: options.env },
   );
 
   const project = path.join(parent, options.directoryName);
+  if (options.verify) {
+    await options.verify(project);
+  }
   await run("vp", ["install"], { cwd: project, env: options.env });
   await run("vp", ["check"], { cwd: project, env: options.env });
   await run("vp", ["test"], { cwd: project, env: options.env });

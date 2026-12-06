@@ -130,6 +130,7 @@ describe("plugin package contract", () => {
         return { about: { name: options.owner }, blocks: [] };
       },
     });
+    expect(plugin.preset({ owner: "grace" }).about).toEqual({ name: "grace" });
 
     expect(
       readInvocation(["--plugins", "@example/example-toolbox", "--example-toolbox.owner", "grace"]),

@@ -37,6 +37,23 @@ export type VitePlusBasePluginPreset = {
   blocks: readonly unknown[];
 };
 
+/**
+ * Preset function stored on `VitePlusBasePlugin`. Taken from a method so the
+ * parameter is bivariant: a preset whose options are the plugin's own keys
+ * still satisfies this type. A plain function property would reject it.
+ */
+export type VitePlusBasePluginPresetFunction = {
+  bivarianceHack(options: Readonly<Record<string, string>>): VitePlusBasePluginPreset;
+}["bivarianceHack"];
+
+type PresetFor<Options extends VitePlusBasePluginOptions | undefined> =
+  | VitePlusBasePluginPreset
+  | ((
+      options: Options extends VitePlusBasePluginOptions
+        ? { readonly [Key in keyof Options]: string }
+        : Readonly<Record<string, string>>,
+    ) => VitePlusBasePluginPreset);
+
 export type VitePlusBasePlugin = {
   apiVersion: typeof VITE_PLUS_BASE_PLUGIN_API_VERSION;
   /** Flag-safe slug. Option flags are `--<id>.<option>`. Not the package name. */
@@ -44,9 +61,7 @@ export type VitePlusBasePlugin = {
   description: string;
   /** Blocks this plugin owns. The contract test produces these. */
   blocks: readonly unknown[];
-  preset:
-    | VitePlusBasePluginPreset
-    | ((options: Readonly<Record<string, string>>) => VitePlusBasePluginPreset);
+  preset: VitePlusBasePluginPreset | VitePlusBasePluginPresetFunction;
   /**
    * Repo-relative package directories setup creates. `.` lists the preset on
    * the root workspace config. `packages/...` uses `defineLibraryConfig`.
@@ -63,23 +78,25 @@ export type VitePlusBasePluginInput<
   id: string;
   description: string;
   blocks: readonly unknown[];
-  preset:
-    | VitePlusBasePluginPreset
-    | ((
-        options: Options extends VitePlusBasePluginOptions
-          ? { readonly [Key in keyof Options]: string }
-          : Readonly<Record<string, string>>,
-      ) => VitePlusBasePluginPreset);
+  preset: PresetFor<Options>;
   directories?: readonly string[];
   options?: Options;
 };
 
 const ID_PATTERN = /^[A-Za-z0-9][A-Za-z0-9_-]*$/;
 
-export function definePlugin<const Options extends VitePlusBasePluginOptions | undefined>(
-  plugin: VitePlusBasePluginInput<Options>,
-): VitePlusBasePlugin {
-  return assertVitePlusBasePlugin(plugin);
+export function definePlugin<
+  const Options extends VitePlusBasePluginOptions | undefined,
+  Preset extends PresetFor<Options>,
+>(
+  plugin: Omit<VitePlusBasePluginInput<Options>, "preset"> & { preset: Preset },
+): Omit<VitePlusBasePlugin, "preset"> & { preset: Preset } {
+  // Keep the authored preset in the return type. A function preset stays
+  // callable with that plugin's option keys, which is what generated
+  // `binding.preset({ ... })` typechecks against.
+  return assertVitePlusBasePlugin(plugin) as Omit<VitePlusBasePlugin, "preset"> & {
+    preset: Preset;
+  };
 }
 
 export function assertVitePlusBasePlugin(value: unknown, label = "plugin"): VitePlusBasePlugin {
