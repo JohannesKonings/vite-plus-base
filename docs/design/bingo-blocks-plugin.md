@@ -2,9 +2,9 @@
 
 `vp run bingo` loads `bingo.plugins`. Any library can export a block plugin. vite-plus-base does not depend on a particular plugin, and it does not scan dependencies. Do not add a `vitePlusBase.blocks` marker.
 
-![Plugin contract: the create catalog, setup, and the plugin package](bingo-plugins.png)
+![Plugin contract: the create catalog, setup, and plugin packages](bingo-plugins.png)
 
-Source: `docs/design/bingo-plugins.architecture.json`. The same drawing is `docs/design/bingo-plugins.svg`. It shows `@jaykingson/create` feeding `vp create`, the base loading `<package>/vite-plus-base`, and `example-plugin` checking itself with `assertPluginContract`. There is no known-plugin list and no short id.
+Source: `docs/design/bingo-plugins.architecture.json`. The same drawing is `docs/design/bingo-plugins.svg`. It shows `@jaykingson/create` feeding `vp create`, and the base loading `<package>/vite-plus-base` from a stack of plugin packages (`Plugin packages (1..n)`, each a `definePlugin` default export). Two offset cards behind that label are drawn in the SVG. There is no known-plugin list and no short id.
 
 vite-plus-base holds the general repo settings: lint, fmt, TypeScript, CI, Renovate, hooks, and skills. A plugin package holds domain deps, tasks, and files. Two sketches, not product names:
 

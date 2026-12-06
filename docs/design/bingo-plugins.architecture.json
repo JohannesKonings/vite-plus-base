@@ -12,8 +12,7 @@
         "messagebus": { "label": "Setup step" },
         "backend": { "label": "Base loader" },
         "database": { "label": "Generated artifact" },
-        "external": { "label": "Plugin package" },
-        "frontend": { "label": "Contract check" }
+        "external": { "label": "Plugin package" }
       }
     }
   },
@@ -23,68 +22,64 @@
       "id": "create",
       "type": "cloud",
       "label": "@jaykingson/create",
-      "sublabel": "templates + createConfig.plugins"
+      "sublabel": "templates + createConfig.plugins",
+      "pos": [307.5, 88],
+      "size": [224, 60]
     },
     {
       "id": "invoke",
       "type": "messagebus",
       "label": "vp create @jaykingson:monorepo",
-      "sublabel": "--plugins <package> --<plugin-id>.<option>"
+      "sublabel": "--plugins <pkg-a>,<pkg-b> --<plugin-id>.<option>",
+      "pos": [245, 286],
+      "size": [320, 60]
     },
     {
       "id": "load",
       "type": "backend",
       "label": "<package>/vite-plus-base",
       "sublabel": "apiVersion, id, description, blocks, preset, directories, options",
+      "pos": [195, 414],
       "size": [420, 72]
     },
     {
       "id": "dirs",
       "type": "database",
       "label": "Declared directories",
-      "sublabel": "default [id]"
+      "sublabel": "default [id]",
+      "pos": [78, 554],
+      "size": [192, 60]
     },
     {
       "id": "plugins",
       "type": "database",
       "label": "bingo.plugins",
-      "sublabel": "preset(options)"
-    },
-    {
-      "id": "age",
-      "type": "database",
-      "label": "minimumReleaseAgeExclude",
-      "sublabel": "base + plugin packages"
+      "sublabel": "preset(options)",
+      "pos": [301, 554],
+      "size": [208, 60]
     },
     {
       "id": "reapply",
       "type": "messagebus",
       "label": "vp run bingo",
-      "sublabel": "re-applies from the configs"
+      "sublabel": "re-applies from the configs",
+      "pos": [277, 682],
+      "size": [256, 60]
     },
     {
       "id": "example",
       "type": "external",
-      "label": "example-plugin",
-      "sublabel": "exports the contract"
-    },
-    {
-      "id": "check",
-      "type": "frontend",
-      "label": "assertPluginContract",
-      "sublabel": "@jaykingson/vite-plus-base/testing"
+      "label": "Plugin packages (1..n)",
+      "sublabel": "default export: definePlugin(...)",
+      "pos": [617, 78],
+      "size": [248, 60]
     }
   ],
   "boundaries": [
     {
       "kind": "region",
       "label": "Setup",
-      "wraps": ["invoke", "load", "dirs", "plugins", "age", "reapply"]
-    },
-    {
-      "kind": "region",
-      "label": "Plugin package",
-      "wraps": ["example", "check"]
+      "wraps": ["invoke", "load", "dirs", "plugins", "reapply"]
     }
   ],
   "connections": [
@@ -99,7 +94,7 @@
       "id": "select",
       "from": "example",
       "to": "invoke",
-      "label": "selected package"
+      "label": "selected package(s)"
     },
     {
       "id": "export",
@@ -116,19 +111,12 @@
     },
     { "id": "make-dirs", "from": "load", "to": "dirs", "label": "create" },
     { "id": "write-preset", "from": "load", "to": "plugins", "label": "write" },
-    { "id": "derive-age", "from": "load", "to": "age", "label": "derive" },
     {
       "id": "later",
       "from": "plugins",
       "to": "reapply",
       "label": "later run",
       "variant": "emphasis"
-    },
-    {
-      "id": "author-check",
-      "from": "example",
-      "to": "check",
-      "label": "runs"
     }
   ],
   "cards": [
@@ -137,8 +125,8 @@
       "title": "Setup",
       "items": [
         "The create manifest is the only list of real package names",
-        "Flags pass the package name and --<plugin-id>.<option>",
-        "The base loads whatever package it is given"
+        "Flags pass one or more package names and --<plugin-id>.<option>",
+        "The base loads <package>/vite-plus-base for each selected plugin"
       ]
     },
     {
@@ -146,8 +134,8 @@
       "title": "Contract",
       "items": [
         "definePlugin fields: apiVersion, id, description, blocks, preset, directories, options",
-        "Setup creates the declared directories and writes preset(options)",
-        "The release-age exclude is the base plus the plugin packages"
+        "The stacked card is the plugin packages; each default-exports definePlugin",
+        "Setup creates the declared directories and writes preset(options)"
       ]
     }
   ]
