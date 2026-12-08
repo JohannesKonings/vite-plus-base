@@ -86,11 +86,11 @@ function formatSequence(items: unknown[], level: number): string {
         const [firstKey, firstValue] = entries[0];
         const lines = [
           indentLine(level, `- ${firstKey}: ${formatValue(firstValue, level + 1, firstKey)}`),
-          ...entries
-            .slice(1)
-            .map(([key, value]) =>
-              indentLine(level + 1, `${key}: ${formatValue(value, level + 1, key)}`),
-            ),
+          ...entries.slice(1).map(([key, value]) => {
+            const formatted = formatValue(value, level + 1, key);
+            const separator = formatted.startsWith("\n") ? "" : " ";
+            return indentLine(level + 1, `${key}:${separator}${formatted}`);
+          }),
         ];
         return lines.join("\n");
       }

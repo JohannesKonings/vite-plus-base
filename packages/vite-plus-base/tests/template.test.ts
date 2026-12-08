@@ -649,6 +649,30 @@ Custom status surfaces section.
     expect(ciWorkflow).not.toContain("\n        run: vp test\n");
     expect(ciWorkflow).toContain("vp build");
     expect(ciWorkflow).not.toContain("pnpm/action-setup");
+
+    const semWorkflow = readNestedFile(creation.files as Record<string, unknown>, [
+      ".github",
+      "workflows",
+      "sem.yaml",
+    ]);
+    expect(semWorkflow).toContain("name: sem");
+    expect(semWorkflow).toContain("opened");
+    expect(semWorkflow).toContain("synchronize");
+    expect(semWorkflow).toContain("reopened");
+    expect(semWorkflow).toContain("contents: read");
+    expect(semWorkflow).toContain("pull-requests: write");
+    expect(semWorkflow).toContain("github.event.pull_request.head.repo.fork == false");
+    expect(semWorkflow).toContain("runs-on: ubuntu-24.04");
+    expect(semWorkflow).not.toContain("ubuntu-latest");
+    expect(semWorkflow).toContain(
+      "uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1",
+    );
+    expect(semWorkflow).toContain(
+      "uses: Ataraxy-Labs/sem/action@036dde8e9cbeb2e9a835a87558f9ec306415a9bf # v0.30.1",
+    );
+    expect(semWorkflow).toContain("sem-version: v0.30.1");
+    expect(semWorkflow).toContain("continue-on-error: true");
+
     expect(prepareAction).toContain(
       "voidzero-dev/setup-vp@cab1ab9eaff52d4857875f4f2c016e36af8f2c76 # v1.22.0",
     );
@@ -661,6 +685,14 @@ Custom status surfaces section.
         "github-actions.md",
       ]),
     ).toContain("at least 2 days old");
+    expect(
+      readNestedFile(creation.files as Record<string, unknown>, [
+        "docs",
+        "agents",
+        "github-actions.md",
+      ]),
+    ).toContain(".github/workflows/sem.yaml");
+    expect(creation.files?.["AGENTS.md"]).toContain("sem entity-diff comment");
     expect(creation.files?.["AGENTS.md"]).toContain("docs/agents/github-actions.md");
     expect(
       readNestedFile(creation.files as Record<string, unknown>, [
