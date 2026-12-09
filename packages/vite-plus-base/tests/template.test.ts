@@ -5,7 +5,10 @@ import { describe, expect, it } from "vite-plus/test";
 
 import { projectDependencyCruiserConfig } from "../template/src/blocks/blockAgentSkills/dependencyCruiserConfig.ts";
 import { GITHUB_ACTIONS_PIN_POLICY } from "../template/src/blocks/blockGitHubActionsCI/actions/pinnedActions.ts";
-import { scaffoldViteConfigSource } from "../template/src/blocks/blockScaffoldViteConfig.ts";
+import {
+  scaffoldBasePackageVersion,
+  scaffoldViteConfigSource,
+} from "../template/src/blocks/blockScaffoldViteConfig.ts";
 import { checksAgentDoc } from "../template/src/blocks/checksDoc.ts";
 import { getPackageDependency } from "../template/src/data/packageData.ts";
 import template from "../template/src/template.ts";
@@ -139,6 +142,7 @@ describe("vite-plus-base-template", () => {
       devDependencies: {
         vite: "catalog:",
         "dependency-cruiser": "^18.5.0",
+        "@jaykingson/vite-plus-base": scaffoldBasePackageVersion,
         "@types/node": "^26.6.10",
         tsrs: getPackageDependency("tsrs"),
       },
