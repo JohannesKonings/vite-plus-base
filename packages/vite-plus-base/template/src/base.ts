@@ -3,6 +3,8 @@ import path from "node:path";
 import { createBase } from "bingo-stratum";
 import { z } from "zod";
 
+import { parseWorkspaceRegistrySource, workspaceRegistrySchema } from "../../src/registry.ts";
+import { intakeFile } from "./blocks/intake/intakeFile.ts";
 import { intakeFileAsJson } from "./blocks/intake/intakeFileAsJson.ts";
 import { intakeWorkspaceBingo } from "./blocks/intake/intakeWorkspaceBingo.ts";
 
@@ -32,6 +34,11 @@ export const base = createBase({
       .describe(
         "Plugin package names configured in this repository. The bingo runner derives them from <package>/vite-plus-base imports.",
       ),
+    workspaceRegistry: workspaceRegistrySchema
+      .optional()
+      .describe(
+        "Merged apps and packages registry. The bingo runner passes plugin entries, then the root defineWorkspaceConfig entries.",
+      ),
   },
   prepare({ files, options }) {
     const packageData = files ? intakeFileAsJson(files, ["package.json"]) : undefined;
@@ -40,12 +47,15 @@ export const base = createBase({
       packageData && typeof packageData.name === "string" ? packageData.name : undefined;
     const directory = options.directory ?? ".";
     const nameFromDirectory = path.basename(path.resolve(directory));
+    const viteConfig = files ? intakeFile(files, ["vite.config.ts"])?.[0] : undefined;
 
     return {
       packageData,
       name: options.name ?? nameFromPackage ?? nameFromDirectory,
       glossaryMap: options.glossaryMap ?? workspaceBingo?.blockAgentSkills?.glossaryMap,
       pluginPackages: options.pluginPackages,
+      workspaceRegistry:
+        options.workspaceRegistry ?? (viteConfig ? parseWorkspaceRegistrySource(viteConfig) : {}),
     };
   },
 });

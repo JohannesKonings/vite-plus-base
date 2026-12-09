@@ -18,6 +18,9 @@ describe("dlx bin", () => {
     expect(unscoped).toBe("vite-plus-base");
     expect(manifest.bin?.[unscoped]).toBe("./dist/template/bin/index.mjs");
     expect(manifest.bin?.["vite-plus-base-bingo"]).toBe("./dist/template/bin/bingo.mjs");
+    expect(manifest.bin?.["vite-plus-base-check-packages"]).toBe(
+      "./dist/template/bin/check-packages.mjs",
+    );
 
     execFileSync("vp", ["pack"], { cwd: packageRoot, stdio: "inherit" });
 
@@ -46,8 +49,12 @@ describe("dlx bin", () => {
 
       expect(templateBin).toBe("./dist/template/bin/index.mjs");
       expect(packed.bin?.["vite-plus-base-bingo"]).toBe("./dist/template/bin/bingo.mjs");
+      expect(packed.bin?.["vite-plus-base-check-packages"]).toBe(
+        "./dist/template/bin/check-packages.mjs",
+      );
       expect(entries).toContain(`package/${templateBin.slice(2)}`);
       expect(entries).toContain("package/dist/template/bin/bingo.mjs");
+      expect(entries).toContain("package/dist/template/bin/check-packages.mjs");
     } finally {
       rmSync(packDir, { recursive: true, force: true });
     }

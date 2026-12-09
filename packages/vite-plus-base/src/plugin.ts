@@ -1,3 +1,5 @@
+import { assertWorkspaceRegistry, type WorkspaceRegistry } from "./registry.ts";
+
 /**
  * The only plugin interface this package defines.
  *
@@ -68,6 +70,13 @@ export type VitePlusBasePlugin = {
    * Every other directory uses `defineApplicationConfig`. Defaults to `[id]`.
    */
   directories: readonly string[];
+  /**
+   * Registry entries this plugin contributes. `directories` of `apps/<name>`
+   * and `packages/<name>` contribute too. Explicit entries overwrite those.
+   * Root `defineWorkspaceConfig` entries overwrite the plugin.
+   */
+  apps?: WorkspaceRegistry["apps"];
+  packages?: WorkspaceRegistry["packages"];
   options?: VitePlusBasePluginOptions;
 };
 
@@ -80,6 +89,8 @@ export type VitePlusBasePluginInput<
   blocks: readonly unknown[];
   preset: PresetFor<Options>;
   directories?: readonly string[];
+  apps?: WorkspaceRegistry["apps"];
+  packages?: WorkspaceRegistry["packages"];
   options?: Options;
 };
 
@@ -130,6 +141,7 @@ export function assertVitePlusBasePlugin(value: unknown, label = "plugin"): Vite
   assertPreset(described, plugin.preset);
   const options = assertOptions(described, plugin.options);
   const directories = assertDirectories(id, plugin.directories);
+  const registry = assertPluginRegistry(id, plugin.apps, plugin.packages);
 
   return {
     apiVersion: VITE_PLUS_BASE_PLUGIN_API_VERSION,
@@ -138,8 +150,36 @@ export function assertVitePlusBasePlugin(value: unknown, label = "plugin"): Vite
     blocks: plugin.blocks,
     preset: plugin.preset as VitePlusBasePlugin["preset"],
     directories,
+    ...(registry.apps ? { apps: registry.apps } : {}),
+    ...(registry.packages ? { packages: registry.packages } : {}),
     ...(options ? { options } : {}),
   };
+}
+
+function assertPluginRegistry(id: string, apps: unknown, packages: unknown): WorkspaceRegistry {
+  if (apps === undefined && packages === undefined) {
+    return {};
+  }
+
+  if (apps !== undefined && (!apps || typeof apps !== "object" || Array.isArray(apps))) {
+    throw new Error(`Plugin "${id}" apps must be an object of folder names.`);
+  }
+  if (
+    packages !== undefined &&
+    (!packages || typeof packages !== "object" || Array.isArray(packages))
+  ) {
+    throw new Error(`Plugin "${id}" packages must be an object of folder names.`);
+  }
+
+  try {
+    return assertWorkspaceRegistry({
+      ...(apps === undefined ? {} : { apps: apps as WorkspaceRegistry["apps"] }),
+      ...(packages === undefined ? {} : { packages: packages as WorkspaceRegistry["packages"] }),
+    });
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    throw new Error(`Plugin "${id}" registry is invalid. ${message}`);
+  }
 }
 
 function assertPreset(described: string, preset: unknown): void {
@@ -263,7 +303,8 @@ export function workspaceGlobForDirectory(directory: string): string | undefined
   return `${normalized.slice(0, slash)}/*`;
 }
 
-const PLUGIN_SPECIFIER = /["']([^"']+)["']/g;
+const PLUGIN_SPECIFIER =
+  /\b(?:import|export)\s+(?:type\s+)?(?:[^'";]*?\sfrom\s*)?["']([^"']+)["']/g;
 
 /**
  * Package names imported as `<package>/vite-plus-base`.

@@ -34,11 +34,11 @@ The root config is switched to `defineWorkspaceConfig` so `vp run bingo` exists.
 
 ## Checks
 
-The scaffold writes root `scripts.test` as `vp test`. Root `scripts["check-all"]` is `vp check --continue-on-error && vp test`, and `&& vp run -r check-all` is added only when bingo sees a non-root package `scripts["check-all"]`. The names are in `docs/agents/checks.md`.
+The scaffold writes root `scripts.test` as `vp test`. Root `scripts["check-all"]` is `vp check --continue-on-error && vp run check-packages && vp test`, and `&& vp run -r check-all` is added only when bingo sees a non-root package `scripts["check-all"]`. The names are in `docs/agents/checks.md`.
 
 `vp check` is the built-in format, lint, and type check. `test` is Vitest, and `expect()` assertions belong there. `check-<thing>` is one deterministic CLI check in the package that owns it (`check-migrations`, `check-synth`, `check-deps`). A plugin block may add `check-*` tasks to a package it owns. That package's `check-all` runs those tasks. Detection reads package.json scripts only. The next `vp run bingo` adds or drops the recursive step. `verify` is reserved for driving the running app.
 
-The generated CI workflow and the pre-commit hook run `vp run check-all`. The hook also runs `vp staged`. Root tasks from `defineWorkspaceConfig` are `bingo` and `devtools`, so `test` and `check-all` do not share a name with a task.
+The generated CI workflow and the pre-commit hook run `vp run check-all`. The hook also runs `vp staged`. Root tasks from `defineWorkspaceConfig` are `bingo`, `check-packages`, and `devtools`, so `test` and `check-all` do not share a name with a task.
 
 ## Arguments Vite+ forwards
 

@@ -26,6 +26,7 @@ export default defineLibraryConfig({
       bingo: "src/bingo.ts",
       testing: "src/testing.ts",
       "template/bin/bingo": "template/bin/bingo.ts",
+      "template/bin/check-packages": "template/bin/check-packages.ts",
       "template/bin/index": "template/bin/index.ts",
     },
     exports: {
@@ -33,6 +34,7 @@ export default defineLibraryConfig({
         "vite-plus-base": "./template/bin/index.ts",
         "vite-plus-base-bingo": "./template/bin/bingo.ts",
         "vite-plus-base-template": "./template/bin/index.ts",
+        "vite-plus-base-check-packages": "./template/bin/check-packages.ts",
       },
       customExports: withTypeScriptConditions,
     },

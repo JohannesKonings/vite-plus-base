@@ -40,3 +40,7 @@ CI runner images and action versions are pinned by `@jaykingson/vite-plus-base`.
 ### Vite DevTools
 
 `vp run devtools` starts the workspace-root dev server and prints the `/__devtools/` URL. The task and plugin come from `defineWorkspaceConfig`. The Vite Task panel lists `vp run` tasks. See `docs/agents/devtools.md`.
+
+### Changesets
+
+Add a changeset in every pull request that changes a public package (`vp exec changeset`). See `docs/agents/changesets.md`.

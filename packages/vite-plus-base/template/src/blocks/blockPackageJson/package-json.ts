@@ -105,11 +105,12 @@ export function mergeEngines(
 export const ROOT_TEST_SCRIPT = "vp test";
 
 /** No other package defines `check-all`. One Vitest run covers the repo. */
-export const ROOT_CHECK_ALL_SCRIPT = "vp check --continue-on-error && vp test";
+export const ROOT_CHECK_ALL_SCRIPT =
+  "vp check --continue-on-error && vp run check-packages && vp test";
 
 /** At least one non-root package defines `check-all`. */
 export const ROOT_CHECK_ALL_WITH_PACKAGES_SCRIPT =
-  "vp check --continue-on-error && vp test && vp run -r check-all";
+  "vp check --continue-on-error && vp run check-packages && vp test && vp run -r check-all";
 
 export function rootCheckAllScript(packageDefinesCheckAll: boolean) {
   return packageDefinesCheckAll ? ROOT_CHECK_ALL_WITH_PACKAGES_SCRIPT : ROOT_CHECK_ALL_SCRIPT;
@@ -178,14 +179,24 @@ export function workspaceHasPackageCheckAll(files: Record<string, unknown>): boo
 function withRootScripts(
   existing: unknown,
   packageDefinesCheckAll: boolean,
+  extraScripts: Record<string, string> | undefined,
+  removeScripts: readonly string[] | undefined,
 ): Record<string, unknown> {
   const scripts =
     existing && typeof existing === "object" && !Array.isArray(existing)
       ? { ...(existing as Record<string, unknown>) }
       : {};
 
+  for (const name of removeScripts ?? []) {
+    const value = scripts[name];
+    if (typeof value === "string" && value.startsWith("vp exec changeset")) {
+      delete scripts[name];
+    }
+  }
+
   scripts.test = ROOT_TEST_SCRIPT;
   scripts["check-all"] = rootCheckAllScript(packageDefinesCheckAll);
+  Object.assign(scripts, extraScripts);
   return scripts;
 }
 
@@ -197,6 +208,8 @@ export function formatPackageJson(
     devEngines?: DevEngines;
     engines?: Engines;
     packageCheckAll?: boolean;
+    extraScripts?: Record<string, string>;
+    removeScripts?: readonly string[];
   },
 ): string {
   const next = { ...existing };
@@ -209,7 +222,12 @@ export function formatPackageJson(
     next.devDependencies = updates.devDependencies;
   }
 
-  next.scripts = withRootScripts(next.scripts, updates.packageCheckAll === true);
+  next.scripts = withRootScripts(
+    next.scripts,
+    updates.packageCheckAll === true,
+    updates.extraScripts,
+    updates.removeScripts,
+  );
   next.devEngines = mergeDevEngines(next.devEngines as DevEngines | undefined, updates.devEngines);
   next.engines = mergeEngines(next.engines as Engines | undefined, updates.engines);
 

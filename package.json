@@ -5,9 +5,15 @@
   "type": "module",
   "scripts": {
     "ready": "vp check && vp run -r test && vp run -r build && vp run -r lint:package",
-    "prepare": "vp config"
+    "prepare": "vp config",
+    "test": "vp test",
+    "check-all": "vp check --continue-on-error && vp run check-packages && vp test",
+    "changeset": "vp exec changeset",
+    "version-packages": "vp exec changeset version",
+    "release": "vp exec changeset publish"
   },
   "devDependencies": {
+    "@changesets/cli": "catalog:",
     "@jaykingson/vite-plus-base": "workspace:*",
     "@types/node": "catalog:",
     "dependency-cruiser": "catalog:",

@@ -86,9 +86,17 @@ Vite+ evaluates one `vite.config.ts` when a command runs in that directory (`loa
 
 `vp run bingo` stays one root run. It reads the workspace globs, imports the root config and each package config that exists in this process, and reads `bingo` from the symbol on the exported object. It does not call `resolveConfig` and it does not start a dev server. Importing in-process keeps each block the same object the plugin created, so a `blockPackageJson` extension still reaches the base block. A bundled copy would not. A config that throws fails the run and names the file. There is no regex fallback for plugins. The regex intake remains for `blockPackageJson` and the other base options.
 
-The helpers strip `bingo` before the object reaches Vite, and stash it on a non-enumerable symbol so this loader can still see it. `vp dev` and `vp pack` keep today's behavior. A package config must not import the root config. That would run workspace plugins twice and construct DevTools again.
+The helpers strip `bingo`, `apps`, and `packages` before the object reaches Vite, and stash `bingo` and the registry on non-enumerable symbols so this loader can still see them. `vp dev` and `vp pack` keep today's behavior. A package config must not import the root config. That would run workspace plugins twice and construct DevTools again.
 
 Packages that only pass `pack` or `lint` to `defineLibraryConfig` are unchanged. `bingo` is optional.
+
+## Workspace registry
+
+`defineWorkspaceConfig` takes `apps` and `packages` beside `bingo`. An app is `apps/<name>` and its entry is `{}`. A library is `packages/<name>` and its entry is `{ public: true }` or `{ public: false }`. The option types are `WorkspaceAppEntry`, `WorkspacePackageEntry`, and `WorkspaceRegistry`, with `workspaceAppEntrySchema`, `workspacePackageEntrySchema`, and `workspaceRegistrySchema`.
+
+A plugin contributes the same maps. `directories` entries that are exactly `apps/<name>` or `packages/<name>` are included (`public: false` for a package). Explicit `apps` and `packages` on that plugin overwrite the directory inference for the same name. `vp run bingo` merges plugin registries in package-name order, then the root registry. The root entry wins on the same name.
+
+`check-packages` (`vp run check-packages`, inside root `check-all`) fails when the workspace and that registry disagree. `vp run bingo` writes `private` from the registry. `blockChangesets` runs when the merged registry has a public package.
 
 ## Dependency rule
 

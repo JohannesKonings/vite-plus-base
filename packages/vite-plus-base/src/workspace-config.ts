@@ -2,6 +2,8 @@ import { z } from "zod";
 
 import type { ViteUserConfig } from "vite-plus";
 
+import type { WorkspaceRegistry } from "./registry.ts";
+
 export const blockPackageJsonConfigSchema: z.ZodObject<{
   name: z.ZodString;
 }> = z.object({
@@ -95,6 +97,7 @@ export type PackageConfig = ViteUserConfig & {
   bingo?: PackageBingoConfig;
 };
 
-export type WorkspaceConfig = ViteUserConfig & {
-  bingo: BingoConfig;
-};
+export type WorkspaceConfig = ViteUserConfig &
+  WorkspaceRegistry & {
+    bingo: BingoConfig;
+  };

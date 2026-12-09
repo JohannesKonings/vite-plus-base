@@ -21,6 +21,8 @@ vp run devtools
 | `packages/vite-plus-base` | `@jaykingson/vite-plus-base` — config API, Bingo template, and the `vp create` bin |
 | `packages/create`         | `@jaykingson/create` — `createConfig.templates` index for `vp create @jaykingson`  |
 
+Both packages are public. A pull request that changes one adds a changeset (`vp exec changeset`). Pushing `main` opens a Version Packages pull request; merging it publishes. See [docs/agents/changesets.md](docs/agents/changesets.md).
+
 ## Create a repository
 
 ```bash

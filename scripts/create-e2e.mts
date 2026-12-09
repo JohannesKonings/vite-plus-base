@@ -445,7 +445,7 @@ function releaseAgeExcludeNames(workspace: string): string[] {
 }
 
 /** Tasks `defineWorkspaceConfig` adds. A package.json script must not reuse one. */
-const WORKSPACE_PRESET_TASKS = ["bingo", "devtools"];
+const WORKSPACE_PRESET_TASKS = ["bingo", "check-packages", "devtools"];
 
 async function assertNoScriptTaskConflict(project: string) {
   const conflicts: string[] = [];

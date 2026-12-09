@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
 
 import { describe, expect, it } from "vite-plus/test";
 
-import { definePlugin } from "../src/plugin.ts";
+import { definePlugin, pluginPackageNamesFromSource } from "../src/plugin.ts";
 import { assertPluginContract, PluginContractError } from "../src/testing.ts";
 import { scaffoldViteConfigSource } from "../template/src/blocks/blockScaffoldViteConfig.ts";
 import {
@@ -37,6 +37,15 @@ const exampleChoice = {
 };
 
 describe("plugin package contract", () => {
+  it("reads plugin imports and ignores other strings that end in /vite-plus-base", () => {
+    const source = `import example from "@example/example-plugin/vite-plus-base";
+export default defineWorkspaceConfig({
+  "packages/vite-plus-base": { glossary: "packages/vite-plus-base/GLOSSARY.md" },
+});
+`;
+    expect(pluginPackageNamesFromSource(source)).toEqual(["@example/example-plugin"]);
+  });
+
   it("loads the fixture through the vite-plus-base subpath export", async () => {
     const root = await mkdtemp(path.join(tmpdir(), "vite-plus-base-plugin-"));
     try {

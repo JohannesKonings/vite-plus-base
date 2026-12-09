@@ -23,6 +23,7 @@ catalog:
   vite-plus: 1.7.0
   bingo-stratum: 0.11.1
   dependency-cruiser: ^18.8.0
+  "@changesets/cli": ^3.1.0
 overrides:
   vite@*: "catalog:"
 peerDependencyRules:

@@ -38,6 +38,8 @@ const packageJsonProperties = blockPackageJsonConfigSchema
     existingPackage: z.record(z.string(), z.unknown()).optional(),
     packageOnly: z.boolean().optional(),
     packageCheckAll: z.boolean().optional(),
+    extraScripts: z.record(z.string(), z.string()).optional(),
+    removeScripts: z.array(z.string()).optional(),
     existingPnpmWorkspace: z.string().optional(),
     removeDependencies: z.array(z.string()).optional(),
     workspaceShape: z.enum(["single-package", "package-workspace"]).optional(),
@@ -175,6 +177,8 @@ export const blockPackageJson = base.createBlock({
           devEngines: defaultDevEngines,
           engines: defaultEngines,
           packageCheckAll: props.properties.packageCheckAll,
+          extraScripts: props.properties.extraScripts,
+          removeScripts: props.properties.removeScripts,
         }),
         "pnpm-workspace.yaml": applyCatalogPins(
           createPnpmWorkspaceYaml(workspaceShape, existingPnpmWorkspace, options.pluginPackages),

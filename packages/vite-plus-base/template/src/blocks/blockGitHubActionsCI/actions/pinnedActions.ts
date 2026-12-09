@@ -21,6 +21,26 @@ export const PINNED_ACTIONS = {
     version: "v1.22.0",
     released: "2026-10-23",
   },
+  "changesets/action/select-mode": {
+    sha: "ae32849d5ba541f9ae29e40e22a623bc13562f51",
+    version: "v2.1.2",
+    released: "2026-09-07",
+  },
+  "changesets/action/version": {
+    sha: "ae32849d5ba541f9ae29e40e22a623bc13562f51",
+    version: "v2.1.2",
+    released: "2026-09-07",
+  },
+  "changesets/action/pack": {
+    sha: "ae32849d5ba541f9ae29e40e22a623bc13562f51",
+    version: "v2.1.2",
+    released: "2026-09-07",
+  },
+  "changesets/action/publish": {
+    sha: "ae32849d5ba541f9ae29e40e22a623bc13562f51",
+    version: "v2.1.2",
+    released: "2026-09-07",
+  },
 } as const satisfies Record<string, ActionPin>;
 
 export type PinnedAction = keyof typeof PINNED_ACTIONS;

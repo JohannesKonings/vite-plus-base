@@ -24,5 +24,5 @@ In a package workspace, plain \`vp dev\` still targets an app package. The \`dev
 
 ## Override
 
-\`defineWorkspaceConfig\` deep-merges objects and replaces arrays. A \`plugins\` value replaces the default DevTools plugin, so \`plugins: []\` turns it off. \`run.tasks\` deep-merges: pass \`run.tasks.devtools\` to change that task's \`command\` or \`cache\`. Omitting the task, or setting it to \`undefined\`, leaves the default in place. Extra tasks stay beside \`bingo\` and \`devtools\`.
+\`defineWorkspaceConfig\` deep-merges objects and replaces arrays. A \`plugins\` value replaces the default DevTools plugin, so \`plugins: []\` turns it off. \`run.tasks\` deep-merges: pass \`run.tasks.devtools\` to change that task's \`command\` or \`cache\`. Omitting the task, or setting it to \`undefined\`, leaves the default in place. Extra tasks stay beside \`bingo\`, \`check-packages\`, and \`devtools\`.
 `;
