@@ -33,8 +33,8 @@ export default defineLibraryConfig({
       bin: {
         "vite-plus-base": "./template/bin/index.ts",
         "vite-plus-base-bingo": "./template/bin/bingo.ts",
-        "vite-plus-base-template": "./template/bin/index.ts",
         "vite-plus-base-check-packages": "./template/bin/check-packages.ts",
+        "vite-plus-base-template": "./template/bin/index.ts",
       },
       customExports: withTypeScriptConditions,
     },

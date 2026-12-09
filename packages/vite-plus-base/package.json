@@ -10,8 +10,8 @@
   "bin": {
     "vite-plus-base": "./dist/template/bin/index.mjs",
     "vite-plus-base-bingo": "./dist/template/bin/bingo.mjs",
-    "vite-plus-base-template": "./dist/template/bin/index.mjs",
-    "vite-plus-base-check-packages": "./dist/template/bin/check-packages.mjs"
+    "vite-plus-base-check-packages": "./dist/template/bin/check-packages.mjs",
+    "vite-plus-base-template": "./dist/template/bin/index.mjs"
   },
   "files": [
     "dist",
