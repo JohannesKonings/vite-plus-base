@@ -21,6 +21,13 @@ export const PINNED_ACTIONS = {
     version: "v1.22.0",
     released: "2026-10-23",
   },
+  // Release installed by sem-comment.mjs. The action posts its own table, so the
+  // workflow renders the sticky comment from `sem diff --format json` instead.
+  "Ataraxy-Labs/sem/action": {
+    sha: "036dde8e9cbeb2e9a835a87558f9ec306415a9bf",
+    version: "v0.30.1",
+    released: "2026-11-10",
+  },
 } as const satisfies Record<string, ActionPin>;
 
 export type PinnedAction = keyof typeof PINNED_ACTIONS;
