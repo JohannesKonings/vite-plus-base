@@ -6,4 +6,4 @@ export const DEFAULT_SETUP_VP_VERSION = PINNED_ACTIONS["voidzero-dev/setup-vp"].
 export const DEFAULT_BRANCH = "main";
 
 /** Explicit GitHub-hosted image. The floating ubuntu-latest label is not used. */
-export const DEFAULT_RUNNER = "ubuntu-24.04";
+export const DEFAULT_RUNNER = "ubuntu-26.04";
