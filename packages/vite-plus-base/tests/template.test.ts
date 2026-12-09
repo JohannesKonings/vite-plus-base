@@ -662,7 +662,7 @@ Custom status surfaces section.
     expect(semWorkflow).toContain("contents: read");
     expect(semWorkflow).toContain("pull-requests: write");
     expect(semWorkflow).toContain("github.event.pull_request.head.repo.fork == false");
-    expect(semWorkflow).toContain("runs-on: ubuntu-24.04");
+    expect(semWorkflow).toContain("runs-on: ubuntu-26.04");
     expect(semWorkflow).not.toContain("ubuntu-latest");
     expect(semWorkflow).toContain(
       "uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1",
