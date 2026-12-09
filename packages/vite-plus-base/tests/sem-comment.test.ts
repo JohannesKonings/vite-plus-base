@@ -26,7 +26,7 @@ const renderProgram = `const mod = await import(process.env.SCRIPT);
 process.stdout.write(mod.renderSemComment(JSON.parse(process.env.FIXTURE)));`;
 
 describe("sem comment", () => {
-  it("keeps a summary visible and collapses each file into a diff fence", () => {
+  it("collapses the entity layout under one summary line", () => {
     const comment = render({
       summary: {
         added: 1,
@@ -77,34 +77,24 @@ describe("sem comment", () => {
 
     expect(comment).toBe(`<!-- sem-entity-diff -->
 
-## ⊕ Entity-level changes
-
-**1 added, 2 modified, 1 deleted across 2 files**
-
 <details>
-<summary>src/auth.ts</summary>
+<summary>sem: 1 added, 2 modified, 1 deleted across 2 files</summary>
 
 \`\`\`diff
-+ function refreshToken [added]
-! function validateToken [modified]
-- function legacyAuth [deleted]
-\`\`\`
-
-</details>
-
-<details>
-<summary>src/config.json</summary>
-
-\`\`\`diff
-! property timeout [modified]
+### src/auth.ts
++ function  refreshToken  [added]
+! function  validateToken [modified]
+- function  legacyAuth    [deleted]
+### src/config.json
+! property  timeout [modified]
 -   5
 +   20
 \`\`\`
 
-</details>
-
 <sub>⊕ entity-level diff by <a href="https://github.com/Ataraxy-Labs/sem">sem</a></sub>
+</details>
 `);
+    expect(comment.match(/<details>/g)).toHaveLength(1);
   });
 
   it("leaves a quiet summary when sem reports no entities", () => {
@@ -114,7 +104,7 @@ describe("sem comment", () => {
       binaryChanges: [],
     });
 
-    expect(comment).toContain("**No entity-level changes**");
+    expect(comment).toContain("sem: No entity-level changes");
     expect(comment).not.toContain("<details>");
   });
 

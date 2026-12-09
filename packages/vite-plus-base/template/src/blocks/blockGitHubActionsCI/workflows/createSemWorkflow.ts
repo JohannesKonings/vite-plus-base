@@ -64,7 +64,10 @@ export function createSemWorkflow() {
         if: "github.event.pull_request.head.repo.fork == false",
         "runs-on": DEFAULT_RUNNER,
         steps: [
-          { uses: resolveUses("actions/checkout") },
+          {
+            uses: resolveUses("actions/checkout"),
+            with: { "fetch-depth": "0" },
+          },
           {
             name: "Entity diff comment",
             env: {

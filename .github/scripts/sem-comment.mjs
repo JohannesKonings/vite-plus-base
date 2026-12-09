@@ -68,12 +68,23 @@ function signFor(changeType) {
   return "!";
 }
 
-function entityLine(change) {
-  const sign = signFor(change.changeType);
-  const entityType = oneLine(change.entityType) || "entity";
-  const entityName = oneLine(change.entityName || change.oldEntityName) || "(unnamed)";
-  const label = oneLine(change.changeType) || "modified";
-  return `${sign} ${entityType} ${entityName} [${label}]`;
+function entityName(change) {
+  const name = oneLine(change.entityName) || "(unnamed)";
+  const previous = oneLine(change.oldEntityName);
+  if (previous && previous !== name) {
+    return `${previous} → ${name}`;
+  }
+  return name;
+}
+
+function entityRow(change) {
+  return {
+    sign: signFor(change.changeType),
+    type: oneLine(change.entityType) || "entity",
+    name: entityName(change),
+    label: oneLine(change.changeType) || "modified",
+    values: valueLines(change),
+  };
 }
 
 function valueLines(change) {
@@ -93,11 +104,28 @@ function valueLines(change) {
   return [`-   ${previous}`, `+   ${next}`];
 }
 
-function binaryLine(change) {
+function binaryRow(change) {
   const status = oneLine(change.fileStatus) || "modified";
-  const sign = signFor(status);
-  const name = oneLine(change.filePath || change.oldFilePath) || "(unknown)";
-  return `${sign} binary ${name} [${status}]`;
+  return {
+    sign: signFor(status),
+    type: "binary",
+    name: oneLine(change.filePath || change.oldFilePath) || "(unknown)",
+    label: status,
+    values: [],
+  };
+}
+
+function formatRows(rows) {
+  const typeWidth = Math.max(...rows.map((row) => row.type.length));
+  const nameWidth = Math.max(...rows.map((row) => row.name.length));
+  const lines = [];
+  for (const row of rows) {
+    lines.push(
+      `${row.sign} ${row.type.padEnd(typeWidth)}  ${row.name.padEnd(nameWidth)} [${row.label}]`,
+    );
+    lines.push(...row.values);
+  }
+  return lines;
 }
 
 function summaryLine(summary, fileCount) {
@@ -126,10 +154,6 @@ function fence(lines) {
   return `${ticks}diff\n${body}\n${ticks}`;
 }
 
-function fileBlock(filePath, lines) {
-  return `<details>\n<summary>${escapeHtml(filePath)}</summary>\n\n${fence(lines)}\n\n</details>`;
-}
-
 function groupFiles(diff) {
   const files = new Map();
   const ensure = (filePath) => {
@@ -141,54 +165,62 @@ function groupFiles(diff) {
   };
 
   for (const change of diff.changes ?? []) {
-    const lines = ensure(change.filePath);
-    lines.push(entityLine(change));
-    lines.push(...valueLines(change));
+    ensure(change.filePath).push(entityRow(change));
   }
 
   for (const change of diff.binaryChanges ?? []) {
-    ensure(change.filePath).push(binaryLine(change));
+    ensure(change.filePath).push(binaryRow(change));
   }
 
   return [...files.entries()].sort((left, right) => left[0].localeCompare(right[0]));
+}
+
+function diffSections(files) {
+  return files.map(([filePath, rows]) => [`### ${filePath}`, ...formatRows(rows)]);
 }
 
 export function hasEntityChanges(diff) {
   return (diff.changes?.length ?? 0) + (diff.binaryChanges?.length ?? 0) > 0;
 }
 
+function commentBody(summary, sections, truncated) {
+  const lines = sections.flat();
+  if (truncated) {
+    lines.push("", "… truncated — run `sem diff` locally for the full diff.");
+  }
+  return [
+    MARKER,
+    "",
+    "<details>",
+    `<summary>${escapeHtml(summary)}</summary>`,
+    "",
+    fence(lines),
+    "",
+    FOOTER,
+    "</details>",
+    "",
+  ].join("\n");
+}
+
 export function renderSemComment(diff) {
   const files = groupFiles(diff);
-  const summary = summaryLine(diff.summary, diff.summary?.fileCount || files.length);
-  const head = [MARKER, "", "## ⊕ Entity-level changes", "", `**${summary}**`, ""];
-  const foot = ["", FOOTER, ""];
-  const blocks = hasEntityChanges(diff)
-    ? files.map(([filePath, lines]) => fileBlock(filePath, lines))
-    : [];
-  const quiet = hasEntityChanges(diff)
-    ? []
-    : [
-        "_No functions, classes, or methods changed (formatting, comments, or non-code files only)._",
-        "",
-      ];
-
-  const middle = [...quiet, ...(blocks.length > 0 ? [blocks.join("\n\n")] : [])];
-
-  let body = [...head, ...middle, ...foot].join("\n");
-  if (body.length <= COMMENT_LIMIT) {
-    return body;
+  const summary = `sem: ${summaryLine(diff.summary, diff.summary?.fileCount || files.length)}`;
+  if (!hasEntityChanges(diff)) {
+    return [
+      MARKER,
+      "",
+      summary,
+      "",
+      "_No functions, classes, or methods changed (formatting, comments, or non-code files only)._",
+      "",
+    ].join("\n");
   }
 
-  const kept = [...blocks];
-  while (kept.length > 0 && body.length > COMMENT_LIMIT) {
-    kept.pop();
-    body = [
-      ...head,
-      ...(kept.length > 0 ? [kept.join("\n\n")] : []),
-      "",
-      "… _truncated — run `sem diff` locally for the full diff._",
-      ...foot,
-    ].join("\n");
+  let sections = diffSections(files);
+  let body = commentBody(summary, sections, false);
+  while (sections.length > 0 && body.length > COMMENT_LIMIT) {
+    sections = sections.slice(0, -1);
+    body = commentBody(summary, sections, true);
   }
   return body;
 }

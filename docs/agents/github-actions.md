@@ -15,7 +15,7 @@
 
 ## Entity-level diff
 
-`.github/workflows/sem.yaml` runs on `pull_request` (`opened`, `synchronize`, `reopened`). It checks out the repository and runs `.github/scripts/sem-comment.mjs`. That script installs the pinned sem release and reads `sem diff --format json`. The comment keeps one always-visible summary line (`1 added, 1 modified across 1 file`) and a collapsed `<details>` block per file. Each block is a diff fence: `+` added, `!` modified, `-` deleted. Property value changes are nested `-` / `+` lines. Later pushes update that same comment. `sem impact` stays a local command.
+`.github/workflows/sem.yaml` runs on `pull_request` (`opened`, `synchronize`, `reopened`). Checkout uses `fetch-depth: 0`, then `.github/scripts/sem-comment.mjs` installs the pinned sem release and reads `sem diff --format json` between the pull request base and head. The comment is one `<details>` element. Its summary is `sem: 1 added, 1 modified across 1 file`. Inside, a diff fence lists each file and its entities (`+` added, `!` modified, `-` deleted), with property value changes on nested `-` / `+` lines. Later pushes update that same comment. `sem impact` stays a local command.
 
 Fork pull requests are skipped, because the default `GITHUB_TOKEN` cannot write comments there. The comment step sets `continue-on-error`, and the script reports sem failures as warnings.
 

@@ -667,6 +667,7 @@ Custom status surfaces section.
     expect(semWorkflow).toContain(
       "uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1",
     );
+    expect(semWorkflow).toContain("fetch-depth: 0");
     expect(semWorkflow).toContain("run: node .github/scripts/sem-comment.mjs");
     expect(semWorkflow).toContain("SEM_VERSION: v0.30.1");
     expect(semWorkflow).toContain("SEM_COMMIT: 036dde8e9cbeb2e9a835a87558f9ec306415a9bf");
