@@ -6,7 +6,7 @@
  * The sem action always posts its own markdown table. This workflow installs that
  * pinned release and renders the comment from `sem diff --format json`.
  */
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -15,8 +15,29 @@ import { PINNED_ACTIONS } from "../actions/pinnedActions.ts";
 import { resolveUses } from "../actions/resolveUses.ts";
 import { DEFAULT_RUNNER } from "../constants.ts";
 
-export function readSemCommentScript(): string {
-  return readFileSync(join(dirname(fileURLToPath(import.meta.url)), "sem-comment.mjs"), "utf8");
+export function semCommentScriptCandidates(moduleUrl: string): string[] {
+  const moduleDir = dirname(fileURLToPath(moduleUrl));
+  return [
+    join(moduleDir, "sem-comment.mjs"),
+    join(
+      moduleDir,
+      "..",
+      "template",
+      "src",
+      "blocks",
+      "blockGitHubActionsCI",
+      "workflows",
+      "sem-comment.mjs",
+    ),
+  ];
+}
+
+export function readSemCommentScript(moduleUrl = import.meta.url): string {
+  const found = semCommentScriptCandidates(moduleUrl).find((candidate) => existsSync(candidate));
+  if (!found) {
+    throw new Error(`sem-comment.mjs not found from ${moduleUrl}`);
+  }
+  return readFileSync(found, "utf8");
 }
 
 export function createSemWorkflow() {

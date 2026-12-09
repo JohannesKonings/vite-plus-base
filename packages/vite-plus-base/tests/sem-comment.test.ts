@@ -1,6 +1,10 @@
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { pathToFileURL } from "node:url";
 import { describe, expect, it } from "vite-plus/test";
+
+import { readSemCommentScript } from "../template/src/blocks/blockGitHubActionsCI/workflows/createSemWorkflow.ts";
 
 const scriptPath = new URL(
   "../template/src/blocks/blockGitHubActionsCI/workflows/sem-comment.mjs",
@@ -112,6 +116,13 @@ describe("sem comment", () => {
 
     expect(comment).toContain("**No entity-level changes**");
     expect(comment).not.toContain("<details>");
+  });
+
+  it("reads the script when bingo is loaded from dist/", () => {
+    const bundledModule = pathToFileURL(
+      join(new URL("..", import.meta.url).pathname, "dist", "run-bundle.mjs"),
+    ).href;
+    expect(readSemCommentScript(bundledModule)).toBe(readFileSync(scriptPath, "utf8"));
   });
 
   it("matches the script this repo commits", () => {
