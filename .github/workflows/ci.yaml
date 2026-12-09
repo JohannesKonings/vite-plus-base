@@ -17,6 +17,5 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./.github/actions/prepare
       - run: vp install --frozen-lockfile
-      - run: vp check
-      - run: vp run -r test
+      - run: vp run check-all
       - run: vp run -r build

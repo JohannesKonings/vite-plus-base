@@ -3,6 +3,7 @@ import { defineConfig as vpDefineConfig, type ViteUserConfig } from "vite-plus";
 import { stashBingo } from "./bingo-options.ts";
 import { mergeConfig } from "./merge-config.ts";
 import { libraryDefaults, sharedDefaults, workspaceDefaults } from "./presets.ts";
+import { assertWorkspaceRegistry, stashWorkspaceRegistry } from "./registry.ts";
 import type { PackageConfig, WorkspaceConfig } from "./workspace-config.ts";
 
 export { defineProject } from "vite-plus";
@@ -17,6 +18,12 @@ export {
   glossaryMapEntrySchema,
   glossaryMapSchema,
 } from "./workspace-config.ts";
+export {
+  workspaceAppEntrySchema,
+  workspacePackageEntrySchema,
+  workspaceRegistrySchema,
+} from "./registry.ts";
+export type { WorkspaceAppEntry, WorkspacePackageEntry, WorkspaceRegistry } from "./registry.ts";
 export type {
   BingoBlock,
   BingoConfig,
@@ -56,8 +63,17 @@ export function defineConfig(config: PackageConfig = {}): ViteUserConfig {
   );
 }
 
-export function defineWorkspaceConfig({ bingo, ...config }: WorkspaceConfig): ViteUserConfig {
-  return stashBingo(vpDefineConfig(mergeConfig(workspaceDefaults, config)), bingo);
+export function defineWorkspaceConfig({
+  bingo,
+  apps,
+  packages,
+  ...config
+}: WorkspaceConfig): ViteUserConfig {
+  const registry = assertWorkspaceRegistry({ apps, packages });
+  return stashWorkspaceRegistry(
+    stashBingo(vpDefineConfig(mergeConfig(workspaceDefaults, config)), bingo),
+    registry,
+  );
 }
 
 export function defineLibraryConfig(config: PackageConfig = {}): ViteUserConfig {

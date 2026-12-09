@@ -10,6 +10,7 @@
   "bin": {
     "vite-plus-base": "./dist/template/bin/index.mjs",
     "vite-plus-base-bingo": "./dist/template/bin/bingo.mjs",
+    "vite-plus-base-check-packages": "./dist/template/bin/check-packages.mjs",
     "vite-plus-base-template": "./dist/template/bin/index.mjs"
   },
   "files": [
@@ -35,6 +36,10 @@
       "types": "./dist/template/bin/bingo.d.mts",
       "default": "./dist/template/bin/bingo.mjs"
     },
+    "./template/bin/check-packages": {
+      "types": "./dist/template/bin/check-packages.d.mts",
+      "default": "./dist/template/bin/check-packages.mjs"
+    },
     "./testing": {
       "types": "./dist/testing.d.mts",
       "default": "./dist/testing.mjs"
@@ -46,6 +51,7 @@
     "dev": "vp pack --watch",
     "test": "vp test",
     "check": "vp check",
+    "prepare": "node --experimental-strip-types scripts/ensure-packed.mts",
     "prepublishOnly": "vp run build && vp run lint:package",
     "lint:package": "node --experimental-strip-types scripts/lint-package.mts",
     "sync-skills": "node --experimental-strip-types scripts/sync-matt-pocock-skills.mts"

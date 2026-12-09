@@ -1,0 +1,23 @@
+name: Changeset
+on:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  changeset:
+    name: Changeset
+    if: "!startsWith(github.head_ref, 'changeset-release/')"
+    runs-on: ubuntu-26.04
+    steps:
+      - name: Check out repo
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - name: Prepare
+        uses: ./.github/actions/prepare
+      - name: Install
+        run: vp install --frozen-lockfile
+      - name: Fetch main
+        run: git fetch origin main
+      - name: Require a changeset for public package changes
+        run: vp exec changeset status --since=origin/main

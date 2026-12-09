@@ -109,6 +109,10 @@ describe("@jaykingson/vite-plus-base", () => {
           command: ["vp exec vite-plus-base-bingo", "vp check --fix"],
           cache: false,
         },
+        "check-packages": {
+          command: "vp exec vite-plus-base-check-packages",
+          cache: false,
+        },
         devtools: {
           command: "vp dev .",
           cache: false,
@@ -153,6 +157,10 @@ describe("@jaykingson/vite-plus-base", () => {
       tasks: {
         bingo: {
           command: ["vp exec vite-plus-base-bingo", "vp check --fix"],
+          cache: false,
+        },
+        "check-packages": {
+          command: "vp exec vite-plus-base-check-packages",
           cache: false,
         },
         devtools: {

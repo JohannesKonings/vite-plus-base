@@ -33,6 +33,10 @@ describe("published package types", () => {
         types: "./dist/template/bin/bingo.d.mts",
         default: "./dist/template/bin/bingo.mjs",
       },
+      "./template/bin/check-packages": {
+        types: "./dist/template/bin/check-packages.d.mts",
+        default: "./dist/template/bin/check-packages.mjs",
+      },
       "./package.json": "./package.json",
     });
   });

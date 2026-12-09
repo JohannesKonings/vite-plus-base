@@ -9,6 +9,11 @@ import { createPrepareAction } from "./actions/createPrepareAction.ts";
 import { DEFAULT_SETUP_VP_VERSION } from "./constants.ts";
 import { createCiReleaseDoc } from "./docs/createCiReleaseDoc.ts";
 import { createGitHubActionsDoc } from "./docs/createGitHubActionsDoc.ts";
+import {
+  hasPublicPackage,
+  registryFromOptionsOrSource,
+  type WorkspaceRegistry,
+} from "../../../../src/registry.ts";
 import { detectPublishablePackages, type PackageManifest } from "./detectPublishablePackages.ts";
 import { detectWorkspaceShape, type WorkspaceShape } from "../intake/detectWorkspaceShape.ts";
 import { createCiWorkflow } from "./workflows/createCiWorkflow.ts";
@@ -28,6 +33,7 @@ const zExtraJob = z.object({
 });
 
 function blockGitHubActionsCICreation({
+  options,
   props,
 }: {
   props: {
@@ -40,12 +46,17 @@ function blockGitHubActionsCICreation({
     existingReleaseWorkflow?: string;
     workspaceShape?: WorkspaceShape;
     publishablePackages?: PackageManifest[];
+    viteConfig?: string;
   };
+  options: { workspaceRegistry?: WorkspaceRegistry };
 }) {
   const setupVpVersion = props.setupVpVersion ?? DEFAULT_SETUP_VP_VERSION;
   const workspaceShape = props.workspaceShape ?? "single-package";
   const publishablePackages = props.publishablePackages ?? [];
-  const emitRelease = props.emitRelease ?? publishablePackages.length > 0;
+  const changesetsRelease = hasPublicPackage(
+    registryFromOptionsOrSource(options.workspaceRegistry, props.viteConfig),
+  );
+  const emitRelease = !changesetsRelease && (props.emitRelease ?? publishablePackages.length > 0);
 
   const prepareAction = createPrepareAction({ setupVpVersion });
   const ciWorkflow = createCiWorkflow({
@@ -123,6 +134,7 @@ export const blockGitHubActionsCI = base.createBlock({
         }),
       )
       .optional(),
+    viteConfig: z.string().optional(),
   },
   intake({ files }) {
     const packageData = intakeFileAsJson(files, ["package.json"]);
@@ -147,6 +159,7 @@ export const blockGitHubActionsCI = base.createBlock({
       existingReleaseWorkflow: existingRelease?.[0],
       workspaceShape: detectWorkspaceShape(files),
       publishablePackages: detectPublishablePackages(files),
+      viteConfig: intakeFile(files, ["vite.config.ts"])?.[0],
     };
   },
   produce(context) {

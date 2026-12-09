@@ -1,1 +1,1 @@
-vp staged && vpr -r test -- --changed
+vp staged && vp run check-all

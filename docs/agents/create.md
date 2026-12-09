@@ -6,7 +6,7 @@ Vite+ 1.7.0 (the release this repo runs) treats that npm specifier as a replaced
 
 `monorepo: true` hides the entry inside an existing monorepo and rejects `vp create @jaykingson:monorepo` there. Vite+ copies that flag onto the scaffold path only for a bundled relative template. An npm specifier stays a remote bin run. Vite+ injects `create.defaultTemplate` only for a bundled monorepo template, so this template writes `create.defaultTemplate: "@jaykingson"` into a new `vite.config.ts` itself.
 
-The bin calls `runBingo`, the same composed preset as `vp run bingo`: the default blocks, plus `bingo.plugins` and `bingo.exclude` from `vite.config.ts`, then `.vite-plus-base/manifest.json`. Setup passes mode `setup`. Transition passes mode `transition` and does not call Bingo's CLI, so a matching `repository` field cannot take the fork path. A new repository with no `vite.config.ts` also gets `test.passWithNoTests` so `vp test` exits 0 before any tests exist.
+The bin calls `runBingo`, the same composed preset as `vp run bingo`: the default blocks, plus `bingo.plugins` and `bingo.exclude` from `vite.config.ts`, then `.vite-plus-base/manifest.json`. Setup passes mode `setup`. Transition passes mode `transition` and does not call Bingo's CLI, so a matching `repository` field cannot take the fork path. A new repository with no `vite.config.ts` gets a starter `defineWorkspaceConfig` (`create.defaultTemplate: "@jaykingson"` and `test.passWithNoTests`, so `vp test` exits 0 before any tests exist) and a devDependency on this package. That config registers the `bingo`, `check-packages`, and `devtools` tasks, which root `check-all` calls.
 
 pnpm's built-in `minimumReleaseAge` is 1440 minutes and is non-strict. `pnpm dlx @jaykingson/vite-plus-base` with no version installs the newest release older than that cutoff, not the npm `latest` tag. Releases through `0.0.14` publish only `vite-plus-base-bingo` and `vite-plus-base-template`. pnpm then exits `ERR_PNPM_DLX_MULTIPLE_BINS` because no bin is named `vite-plus-base`. `0.0.15` and later publish that bin, and dlx selects it when several bins exist. An exact version (`@jaykingson/vite-plus-base@0.0.16`) is not held back by the non-strict default. `PNPM_CONFIG_MINIMUM_RELEASE_AGE=0` also forces the registry `latest`. The create end-to-end job uses that variable for packages it has just published. See `docs/agents/create-e2e.md`.
 
@@ -34,11 +34,11 @@ The root config is switched to `defineWorkspaceConfig` so `vp run bingo` exists.
 
 ## Checks
 
-The scaffold writes root `scripts.test` as `vp test`. Root `scripts["check-all"]` is `vp check --continue-on-error && vp test`, and `&& vp run -r check-all` is added only when bingo sees a non-root package `scripts["check-all"]`. The names are in `docs/agents/checks.md`.
+The scaffold writes root `scripts.test` as `vp test`. Root `scripts["check-all"]` is `vp check --continue-on-error && vp run check-packages && vp test`, and `&& vp run -r check-all` is added only when bingo sees a non-root package `scripts["check-all"]`. The names are in `docs/agents/checks.md`.
 
 `vp check` is the built-in format, lint, and type check. `test` is Vitest, and `expect()` assertions belong there. `check-<thing>` is one deterministic CLI check in the package that owns it (`check-migrations`, `check-synth`, `check-deps`). A plugin block may add `check-*` tasks to a package it owns. That package's `check-all` runs those tasks. Detection reads package.json scripts only. The next `vp run bingo` adds or drops the recursive step. `verify` is reserved for driving the running app.
 
-The generated CI workflow and the pre-commit hook run `vp run check-all`. The hook also runs `vp staged`. Root tasks from `defineWorkspaceConfig` are `bingo` and `devtools`, so `test` and `check-all` do not share a name with a task.
+The generated CI workflow and the pre-commit hook run `vp run check-all`. The hook also runs `vp staged`. Root tasks from `defineWorkspaceConfig` are `bingo`, `check-packages`, and `devtools`, so `test` and `check-all` do not share a name with a task.
 
 ## Arguments Vite+ forwards
 

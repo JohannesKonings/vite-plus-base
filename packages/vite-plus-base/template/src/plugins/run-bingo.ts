@@ -1,18 +1,20 @@
-import { access, mkdir, readFile, writeFile } from "node:fs/promises";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
-import { pathToFileURL } from "node:url";
 
 import { createSystemContext, runCreation } from "bingo";
 import { producePreset } from "bingo-stratum";
 
 import { readStashedBingo, type StashedBingo } from "../../../src/bingo-options.ts";
+import type { WorkspaceRegistry } from "../../../src/registry.ts";
 import type { BingoBlock, BingoPlugin } from "../../../src/workspace-config.ts";
 import { base } from "../base.ts";
 import { blockPackageJson } from "../blocks/blockPackageJson/blockPackageJson.ts";
 import { intakeForTransition } from "../blocks/intake/intakeForTransition.ts";
 import { listWorkspacePackageJsonPaths } from "../blocks/intake/listWorkspaceIntakePaths.ts";
-import { pluginPackageNamesFromSource } from "../../../src/plugin.ts";
+import { collectConfiguredPluginPackages } from "./collect-plugin-packages.ts";
 import { presetDefault } from "../presets/default.ts";
+import { loadViteConfig, loadWorkspaceRegistry } from "../registry/load-registry.ts";
+import { syncRegistryPrivacy } from "../registry/sync-privacy.ts";
 import {
   declaredDependencyRanges,
   listBaseBlocks,
@@ -57,7 +59,9 @@ export async function runBingo(
 ): Promise<void> {
   const root = path.resolve(directory);
   const pluginPackages = await collectConfiguredPluginPackages(root);
-  const rootBingo = await loadBingoConfig(path.join(root, "vite.config.ts"));
+  const rootConfig = await loadViteConfig(path.join(root, "vite.config.ts"));
+  const rootBingo = rootConfig ? readStashedBingo(rootConfig) : undefined;
+  const workspaceRegistry = await loadWorkspaceRegistry(root, rootConfig);
   const scopes: Scope[] = [
     {
       level: "workspace",
@@ -72,7 +76,8 @@ export async function runBingo(
   for (const packageJsonPath of await listWorkspacePackageJsonPaths(root)) {
     const packagePath = path.posix.dirname(packageJsonPath.replace(/\\/g, "/"));
     const packageDirectory = path.join(root, packagePath);
-    const packageBingo = await loadBingoConfig(path.join(packageDirectory, "vite.config.ts"));
+    const packageConfig = await loadViteConfig(path.join(packageDirectory, "vite.config.ts"));
+    const packageBingo = packageConfig ? readStashedBingo(packageConfig) : undefined;
     if (!packageBingo?.plugins && !packageBingo?.exclude) {
       continue;
     }
@@ -108,8 +113,11 @@ export async function runBingo(
       options.mode ?? "transition",
       options.skipScripts === true,
       pluginPackages,
+      workspaceRegistry,
     );
   }
+
+  await syncRegistryPrivacy(root, workspaceRegistry);
 
   manifest.sort(compareManifest);
   const manifestPath = path.join(root, ".vite-plus-base", "manifest.json");
@@ -126,6 +134,7 @@ async function produceScope(
   mode: BingoRunMode,
   skipScripts: boolean,
   pluginPackages: readonly string[],
+  workspaceRegistry: WorkspaceRegistry,
 ): Promise<void> {
   const files = await intakeForTransition(scope.directory);
   if (!base.prepare) {
@@ -134,7 +143,11 @@ async function produceScope(
   const prepared = base.prepare({
     files: files as never,
     log: () => undefined,
-    options: { directory: scope.directory, pluginPackages } as never,
+    options: {
+      directory: scope.directory,
+      pluginPackages,
+      ...(scope.includeBase ? { workspaceRegistry } : {}),
+    } as never,
     take: () => {
       throw new Error("vp run bingo does not prompt.");
     },
@@ -228,39 +241,6 @@ function manifestEntries(
   return entries;
 }
 
-/**
- * Plugin packages configured in this repo: every `<package>/vite-plus-base`
- * import in the root config and in workspace package configs.
- */
-export async function collectConfiguredPluginPackages(root: string): Promise<string[]> {
-  const sources: string[] = [];
-  const rootSource = await readOptional(path.join(root, "vite.config.ts"));
-  if (rootSource) {
-    sources.push(rootSource);
-  }
-
-  for (const packageJsonPath of await listWorkspacePackageJsonPaths(root)) {
-    const packageDirectory = path.dirname(path.join(root, packageJsonPath));
-    const source = await readOptional(path.join(packageDirectory, "vite.config.ts"));
-    if (source) {
-      sources.push(source);
-    }
-  }
-
-  return pluginPackageNamesFromSource(sources.join("\n"));
-}
-
-async function readOptional(filePath: string): Promise<string | undefined> {
-  try {
-    return await readFile(filePath, "utf8");
-  } catch (error) {
-    if ((error as NodeJS.ErrnoException).code === "ENOENT") {
-      return undefined;
-    }
-    throw error;
-  }
-}
-
 async function readManifest(directory: string): Promise<ManifestDependency[]> {
   try {
     const parsed = JSON.parse(
@@ -299,36 +279,4 @@ async function readPackageJson(directory: string): Promise<Record<string, unknow
   } catch {
     return {};
   }
-}
-
-/**
- * Import the config in this process. Vite's bundle loader would copy
- * `blockPackageJson`, and Stratum then drops extensions aimed at the copy.
- */
-async function loadBingoConfig(configFile: string): Promise<StashedBingo | undefined> {
-  try {
-    await access(configFile);
-  } catch {
-    return undefined;
-  }
-
-  let imported: { default?: unknown };
-  try {
-    imported = (await import(pathToFileURL(configFile).href)) as { default?: unknown };
-  } catch (error) {
-    const message = error instanceof Error ? error.message : String(error);
-    throw new Error(`Failed to load ${configFile}: ${message}`);
-  }
-
-  const exported = imported.default;
-  const resolved =
-    typeof exported === "function"
-      ? await exported({ command: "serve", mode: "development" })
-      : exported;
-
-  if (!resolved || typeof resolved !== "object") {
-    throw new Error(`Config must export an object: ${configFile}`);
-  }
-
-  return readStashedBingo(resolved);
 }

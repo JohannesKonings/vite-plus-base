@@ -21,7 +21,7 @@ The time that must pass after a dependency version is published before it may be
 _Avoid_: Release cooldown, version maturation period
 
 **Publish release**:
-Publishing a package version from this repository to a registry (for example on push to `main`).
+Publishing a public package from the Version Packages pull request that Changesets opens on push to `main`.
 _Avoid_: Minimum release age, upstream release
 
 **Plugin package**:

@@ -5,7 +5,10 @@ import { describe, expect, it } from "vite-plus/test";
 
 import { projectDependencyCruiserConfig } from "../template/src/blocks/blockAgentSkills/dependencyCruiserConfig.ts";
 import { GITHUB_ACTIONS_PIN_POLICY } from "../template/src/blocks/blockGitHubActionsCI/actions/pinnedActions.ts";
-import { scaffoldViteConfigSource } from "../template/src/blocks/blockScaffoldViteConfig.ts";
+import {
+  scaffoldBasePackageVersion,
+  scaffoldViteConfigSource,
+} from "../template/src/blocks/blockScaffoldViteConfig.ts";
 import { checksAgentDoc } from "../template/src/blocks/checksDoc.ts";
 import { getPackageDependency } from "../template/src/data/packageData.ts";
 import template from "../template/src/template.ts";
@@ -134,11 +137,12 @@ describe("vite-plus-base-template", () => {
         check: "vp check",
         prepare: "vp config",
         test: "vp test",
-        "check-all": "vp check --continue-on-error && vp test",
+        "check-all": "vp check --continue-on-error && vp run check-packages && vp test",
       },
       devDependencies: {
         vite: "catalog:",
         "dependency-cruiser": "^18.5.0",
+        "@jaykingson/vite-plus-base": scaffoldBasePackageVersion,
         "@types/node": "^26.6.10",
         tsrs: getPackageDependency("tsrs"),
       },
@@ -763,6 +767,86 @@ Custom status surfaces section.
     ).toContain("npm trusted publishing");
   });
 
+  it("replaces the release workflow with Changesets when a package is public", async () => {
+    const creation = await produceTemplate(stratumTemplate, {
+      mode: "setup",
+      options: templateOptions,
+      files: {
+        "package.json": existingPackageJson,
+        "pnpm-workspace.yaml":
+          "catalog:\n  vite: ^1.0.0\n\npackages:\n  - apps/*\n  - packages/*\n",
+        "vite.config.ts": `import { defineWorkspaceConfig } from "@jaykingson/vite-plus-base";
+
+export default defineWorkspaceConfig({
+  apps: { web: {} },
+  packages: {
+    lib: { public: true },
+    internal: { public: false },
+  },
+});
+`,
+        apps: {
+          web: {
+            "package.json": JSON.stringify({ name: "web", private: true }),
+          },
+        },
+        packages: {
+          lib: {
+            "package.json": JSON.stringify({ name: "@acme/lib", version: "1.0.0" }),
+          },
+          internal: {
+            "package.json": JSON.stringify({ name: "@acme/internal", private: true }),
+          },
+        },
+      },
+    } as unknown as Parameters<typeof produceTemplate>[1]);
+
+    const releaseWorkflow = readNestedFile(creation.files as Record<string, unknown>, [
+      ".github",
+      "workflows",
+      "release.yaml",
+    ]);
+    const changesetWorkflow = readNestedFile(creation.files as Record<string, unknown>, [
+      ".github",
+      "workflows",
+      "changeset.yaml",
+    ]);
+    const config = readNestedFile(creation.files as Record<string, unknown>, [
+      ".changeset",
+      "config.json",
+    ]);
+    const pkg = JSON.parse(creation.files?.["package.json"] as string);
+
+    expect(releaseWorkflow).toContain("changesets/action/select-mode@");
+    expect(releaseWorkflow).toContain("changesets/action/version@");
+    expect(releaseWorkflow).toContain("changesets/action/pack@");
+    expect(releaseWorkflow).toContain("changesets/action/publish@");
+    expect(releaseWorkflow).toContain("ae32849d5ba541f9ae29e40e22a623bc13562f51 # v2.1.2");
+    expect(releaseWorkflow).toContain("pr-title: Version Packages");
+    expect(releaseWorkflow).toContain("vp exec changeset version");
+    expect(releaseWorkflow).toContain("id-token: write");
+    expect(releaseWorkflow).toContain("vp run check-all");
+    expect(releaseWorkflow).toContain("runs-on: ubuntu-26.04");
+    expect(releaseWorkflow).not.toContain("pnpm publish");
+    expect(changesetWorkflow).toContain("vp exec changeset status --since=origin/main");
+    expect(changesetWorkflow).toContain("changeset-release/");
+    expect(config).toContain('"access": "public"');
+    expect(config).toContain('"baseBranch": "main"');
+    expect(config).toContain('"@acme/internal"');
+    expect(config).toContain('"web"');
+    expect(config).not.toContain('"@acme/lib"');
+    expect(pkg.devDependencies["@changesets/cli"]).toBe("catalog:");
+    expect(pkg.scripts.changeset).toBe("vp exec changeset");
+    expect(creation.files?.["pnpm-workspace.yaml"]).toContain('"@changesets/cli": ^3.1.0');
+    expect(
+      readNestedFile(creation.files as Record<string, unknown>, [
+        "docs",
+        "agents",
+        "changesets.md",
+      ]),
+    ).toContain("vp exec changeset");
+  });
+
   it("emits minimum release age policy in setup mode for single-package repos", async () => {
     const creation = await produceTemplate(stratumTemplate, {
       mode: "setup",
@@ -974,7 +1058,7 @@ Custom status surfaces section.
     const addedPackage = JSON.parse(added.files?.["package.json"] as string);
     expect(addedPackage.scripts.test).toBe("vp test");
     expect(addedPackage.scripts["check-all"]).toBe(
-      "vp check --continue-on-error && vp test && vp run -r check-all",
+      "vp check --continue-on-error && vp run check-packages && vp test && vp run -r check-all",
     );
 
     const removed = await produceTemplate(stratumTemplate, {
@@ -989,7 +1073,9 @@ Custom status surfaces section.
 
     const removedPackage = JSON.parse(removed.files?.["package.json"] as string);
     expect(removedPackage.scripts.test).toBe("vp test");
-    expect(removedPackage.scripts["check-all"]).toBe("vp check --continue-on-error && vp test");
+    expect(removedPackage.scripts["check-all"]).toBe(
+      "vp check --continue-on-error && vp run check-packages && vp test",
+    );
   });
 
   it("dogfoods the checks agent doc", () => {

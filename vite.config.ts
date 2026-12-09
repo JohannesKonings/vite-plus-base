@@ -1,6 +1,10 @@
 import { defineWorkspaceConfig } from "./packages/vite-plus-base/src/index.ts";
 
 export default defineWorkspaceConfig({
+  packages: {
+    "vite-plus-base": { public: true },
+    create: { public: true },
+  },
   bingo: {
     blockPackageJson: {
       name: "vite-plus-base",
