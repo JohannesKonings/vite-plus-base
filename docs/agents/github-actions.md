@@ -15,9 +15,9 @@
 
 ## Entity-level diff
 
-`.github/workflows/sem.yaml` runs on `pull_request` (`opened`, `synchronize`, `reopened`). It checks out the repository and runs the pinned `Ataraxy-Labs/sem/action`. The action posts one comment listing added, modified, and deleted functions, classes, and methods, then updates that same comment on later pushes. `sem-version` is that same release. The workflow posts that entity diff; `sem impact` stays a local command.
+`.github/workflows/sem.yaml` runs on `pull_request` (`opened`, `synchronize`, `reopened`). It checks out the repository and runs `.github/scripts/sem-comment.mjs`. That script installs the pinned sem release and reads `sem diff --format json`. The comment keeps one always-visible summary line (`1 added, 1 modified across 1 file`) and a collapsed `<details>` block per file. Each block is a diff fence: `+` added, `!` modified, `-` deleted. Property value changes are nested `-` / `+` lines. Later pushes update that same comment. `sem impact` stays a local command.
 
-Fork pull requests are skipped, because the default `GITHUB_TOKEN` cannot write comments there. The sem step sets `continue-on-error`, and the action reports its own failures as warnings.
+Fork pull requests are skipped, because the default `GITHUB_TOKEN` cannot write comments there. The comment step sets `continue-on-error`, and the script reports sem failures as warnings.
 
 `vp run bingo` writes this workflow. A consumer repository gets it by upgrading `@jaykingson/vite-plus-base` and running `vp run bingo`.
 

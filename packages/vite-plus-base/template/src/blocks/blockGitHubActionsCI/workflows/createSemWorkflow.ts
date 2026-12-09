@@ -1,12 +1,23 @@
 /**
  * Entity-level PR comment. One sticky sem comment per pull request.
  * Fork pull requests are skipped: the default token cannot write comments.
- * The sem step continues on error so a comment failure does not fail the pull request.
+ * The comment step continues on error so a comment failure does not fail the pull request.
+ *
+ * The sem action always posts its own markdown table. This workflow installs that
+ * pinned release and renders the comment from `sem diff --format json`.
  */
+import { readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+
 import { formatWorkflowYaml } from "../../files/formatWorkflowYaml.ts";
-import { formatPinnedUses, PINNED_ACTIONS } from "../actions/pinnedActions.ts";
+import { PINNED_ACTIONS } from "../actions/pinnedActions.ts";
 import { resolveUses } from "../actions/resolveUses.ts";
 import { DEFAULT_RUNNER } from "../constants.ts";
+
+export function readSemCommentScript(): string {
+  return readFileSync(join(dirname(fileURLToPath(import.meta.url)), "sem-comment.mjs"), "utf8");
+}
 
 export function createSemWorkflow() {
   const pin = PINNED_ACTIONS["Ataraxy-Labs/sem/action"];
@@ -34,10 +45,17 @@ export function createSemWorkflow() {
         steps: [
           { uses: resolveUses("actions/checkout") },
           {
-            uses: formatPinnedUses("Ataraxy-Labs/sem/action"),
-            with: {
-              "sem-version": pin.version,
+            name: "Entity diff comment",
+            env: {
+              GH_TOKEN: "${{ github.token }}",
+              BASE_SHA: "${{ github.event.pull_request.base.sha }}",
+              HEAD_SHA: "${{ github.event.pull_request.head.sha }}",
+              REPO: "${{ github.repository }}",
+              PR: "${{ github.event.pull_request.number }}",
+              SEM_VERSION: pin.version,
+              SEM_COMMIT: pin.sha,
             },
+            run: "node .github/scripts/sem-comment.mjs",
             "continue-on-error": true,
           },
         ],

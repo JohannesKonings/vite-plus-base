@@ -667,11 +667,21 @@ Custom status surfaces section.
     expect(semWorkflow).toContain(
       "uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1",
     );
-    expect(semWorkflow).toContain(
-      "uses: Ataraxy-Labs/sem/action@036dde8e9cbeb2e9a835a87558f9ec306415a9bf # v0.30.1",
-    );
-    expect(semWorkflow).toContain("sem-version: v0.30.1");
+    expect(semWorkflow).toContain("run: node .github/scripts/sem-comment.mjs");
+    expect(semWorkflow).toContain("SEM_VERSION: v0.30.1");
+    expect(semWorkflow).toContain("SEM_COMMIT: 036dde8e9cbeb2e9a835a87558f9ec306415a9bf");
     expect(semWorkflow).toContain("continue-on-error: true");
+    expect(semWorkflow).not.toContain("Ataraxy-Labs/sem/action@");
+
+    const semScript = readNestedFile(creation.files as Record<string, unknown>, [
+      ".github",
+      "scripts",
+      "sem-comment.mjs",
+    ]);
+    expect(semScript).toContain('"diff", "--from"');
+    expect(semScript).toContain('"--format", "json"');
+    expect(semScript).toContain("<details>");
+    expect(semScript).toContain("<!-- sem-entity-diff -->");
 
     expect(prepareAction).toContain(
       "voidzero-dev/setup-vp@cab1ab9eaff52d4857875f4f2c016e36af8f2c76 # v1.22.0",
