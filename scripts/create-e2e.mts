@@ -23,6 +23,11 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 
+import {
+  ROOT_CHECK_ALL_SCRIPT,
+  ROOT_CHECK_ALL_WITH_PACKAGES_SCRIPT,
+} from "../packages/vite-plus-base/template/src/blocks/blockPackageJson/package-json.ts";
+
 const examplePackage = "@example/example-plugin";
 const exampleOption = "owner";
 const exampleValue = "e2e-owner";
@@ -98,7 +103,7 @@ async function main() {
       scratch,
       async afterInstall(project) {
         await assertNoScriptTaskConflict(project);
-        await assertRootCheckAll(project, "vp check && vp test");
+        await assertRootCheckAll(project, ROOT_CHECK_ALL_SCRIPT);
         await run("vp", ["run", "check-all"], { cwd: project, env: createEnv });
       },
     });
@@ -118,7 +123,7 @@ async function main() {
       },
       async afterInstall(project) {
         await assertNoScriptTaskConflict(project);
-        await assertRootCheckAll(project, "vp check && vp test");
+        await assertRootCheckAll(project, ROOT_CHECK_ALL_SCRIPT);
         const before = releaseAgeExcludeNames(
           await readFile(path.join(project, "pnpm-workspace.yaml"), "utf8"),
         );
@@ -133,7 +138,7 @@ async function main() {
             throw new Error(`vp run bingo dropped minimumReleaseAgeExclude entry ${name}.`);
           }
         }
-        await assertRootCheckAll(project, "vp check && vp test && vp run -r check-all");
+        await assertRootCheckAll(project, ROOT_CHECK_ALL_WITH_PACKAGES_SCRIPT);
         await assertNoScriptTaskConflict(project);
         await run("vp", ["run", "check-all"], { cwd: project, env: createEnv });
       },
