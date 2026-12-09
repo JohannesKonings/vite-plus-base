@@ -18,6 +18,7 @@ import { detectPublishablePackages, type PackageManifest } from "./detectPublish
 import { detectWorkspaceShape, type WorkspaceShape } from "../intake/detectWorkspaceShape.ts";
 import { createCiWorkflow } from "./workflows/createCiWorkflow.ts";
 import { createReleaseWorkflow } from "./workflows/createReleaseWorkflow.ts";
+import { createSemWorkflow, readSemCommentScript } from "./workflows/createSemWorkflow.ts";
 import { withPreviously } from "../files/withPreviously.ts";
 
 const zExtraJob = z.object({
@@ -72,6 +73,7 @@ function blockGitHubActionsCICreation({
 
   const workflowFiles: Record<string, string> = {
     "ci.yaml": withPreviously(ciWorkflow, ["ci.yml"], props.existingCiWorkflow),
+    "sem.yaml": createSemWorkflow(),
   };
 
   if (releaseWorkflow) {
@@ -89,6 +91,9 @@ function blockGitHubActionsCICreation({
           prepare: {
             "action.yaml": prepareAction,
           },
+        },
+        scripts: {
+          "sem-comment.mjs": readSemCommentScript(),
         },
         workflows: workflowFiles,
       },

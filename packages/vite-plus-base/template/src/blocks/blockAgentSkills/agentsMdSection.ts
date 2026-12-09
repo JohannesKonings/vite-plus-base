@@ -42,7 +42,7 @@ Before finishing, run \`vp check --fix --continue-on-error\` to fix what it can 
     case "GitHub Actions":
       return `### GitHub Actions
 
-CI runner images and action versions are pinned by \`@jaykingson/vite-plus-base\`. Renovate does not bump them. See \`docs/agents/github-actions.md\`.
+CI runner images and action versions are pinned by \`@jaykingson/vite-plus-base\`. Renovate does not bump them. Pull requests get one sem entity-diff comment. See \`docs/agents/github-actions.md\`.
 `;
     default:
       return "";
