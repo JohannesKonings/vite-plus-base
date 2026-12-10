@@ -1,0 +1,41 @@
+name: projections
+on:
+  pull_request:
+    types:
+      - opened
+      - synchronize
+      - reopened
+concurrency:
+  group: "projections-${{ github.event.pull_request.number }}"
+  cancel-in-progress: true
+permissions:
+  contents: read
+  pull-requests: write
+jobs:
+  projection-diff:
+    name: Projection diff
+    if: github.event.pull_request.head.repo.fork == false
+    runs-on: ubuntu-26.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - name: Prepare toolchain
+        uses: ./.github/actions/prepare
+        continue-on-error: true
+      - name: Install dependencies
+        run: vp install --frozen-lockfile
+        continue-on-error: true
+      - name: Projection diff comment
+        env:
+          GH_TOKEN: "${{ github.token }}"
+          BASE_SHA: "${{ github.event.pull_request.base.sha }}"
+          HEAD_SHA: "${{ github.event.pull_request.head.sha }}"
+          REPO: "${{ github.repository }}"
+          PR: "${{ github.event.pull_request.number }}"
+          PROJECTIONS_VERSION: v0.3.6
+          PROJECTIONS_COMMIT: 34d3cdf0a6e87e8144574da4cce77b2736dc1a80
+          PROJECTIONS_SHA256_AMD64: a164d0d3bfa1453a541d65f1dd41ebfbeff1be1635d13abd434880e4b5e6c48b
+          PROJECTIONS_SHA256_ARM64: 2603e604181915c5bc1ac7a0572aa121f00d5db76b7fa6f5b6f1b7ae54b6c3f5
+        run: node .github/scripts/projections-comment.mjs
+        continue-on-error: true

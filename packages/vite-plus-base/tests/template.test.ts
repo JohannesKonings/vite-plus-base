@@ -688,6 +688,58 @@ Custom status surfaces section.
     expect(semScript).toContain("<details>");
     expect(semScript).toContain("<!-- sem-entity-diff -->");
 
+    const projectionsWorkflow = readNestedFile(creation.files as Record<string, unknown>, [
+      ".github",
+      "workflows",
+      "projections.yaml",
+    ]);
+    expect(projectionsWorkflow).toContain("name: projections");
+    expect(projectionsWorkflow).toContain("opened");
+    expect(projectionsWorkflow).toContain("synchronize");
+    expect(projectionsWorkflow).toContain("reopened");
+    expect(projectionsWorkflow).toContain("contents: read");
+    expect(projectionsWorkflow).toContain("pull-requests: write");
+    expect(projectionsWorkflow).toContain("github.event.pull_request.head.repo.fork == false");
+    expect(projectionsWorkflow).toContain("runs-on: ubuntu-26.04");
+    expect(projectionsWorkflow).not.toContain("ubuntu-latest");
+    expect(projectionsWorkflow).toContain(
+      "uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1",
+    );
+    expect(projectionsWorkflow).toContain("fetch-depth: 0");
+    expect(projectionsWorkflow).toContain("uses: ./.github/actions/prepare");
+    expect(projectionsWorkflow).toContain("vp install --frozen-lockfile");
+    expect(projectionsWorkflow).toContain("run: node .github/scripts/projections-comment.mjs");
+    expect(projectionsWorkflow).toContain("PROJECTIONS_VERSION: v0.3.6");
+    expect(projectionsWorkflow).toContain(
+      "PROJECTIONS_COMMIT: 34d3cdf0a6e87e8144574da4cce77b2736dc1a80",
+    );
+    expect(projectionsWorkflow).toContain(
+      "PROJECTIONS_SHA256_AMD64: a164d0d3bfa1453a541d65f1dd41ebfbeff1be1635d13abd434880e4b5e6c48b",
+    );
+    expect(projectionsWorkflow).toContain("continue-on-error: true");
+    expect(projectionsWorkflow).not.toContain("githubnext/projections@");
+
+    const projectionsScript = readNestedFile(creation.files as Record<string, unknown>, [
+      ".github",
+      "scripts",
+      "projections-comment.mjs",
+    ]);
+    expect(projectionsScript).toContain('"compare"');
+    expect(projectionsScript).toContain('"--definition", "head"');
+    expect(projectionsScript).toContain('"--json"');
+    expect(projectionsScript).toContain("<details>");
+    expect(projectionsScript).toContain("<!-- projections-diff -->");
+    expect(projectionsScript).toContain("gh-projections-linux-");
+    expect(projectionsScript).not.toContain("githubnext/projections@");
+
+    const jobsProjection = readNestedFile(creation.files as Record<string, unknown>, [
+      ".github",
+      "projections",
+      "github-actions-jobs.json",
+    ]);
+    expect(jobsProjection).toContain('".github/workflows/ci.yaml"');
+    expect(jobsProjection).toContain('"extractor": "github-actions-jobs"');
+
     expect(prepareAction).toContain(
       "voidzero-dev/setup-vp@cab1ab9eaff52d4857875f4f2c016e36af8f2c76 # v1.22.0",
     );
@@ -707,7 +759,22 @@ Custom status surfaces section.
         "github-actions.md",
       ]),
     ).toContain(".github/workflows/sem.yaml");
+    expect(
+      readNestedFile(creation.files as Record<string, unknown>, [
+        "docs",
+        "agents",
+        "github-actions.md",
+      ]),
+    ).toContain(".github/workflows/projections.yaml");
+    expect(
+      readNestedFile(creation.files as Record<string, unknown>, [
+        "docs",
+        "agents",
+        "github-actions.md",
+      ]),
+    ).toContain("<!-- projections-diff -->");
     expect(creation.files?.["AGENTS.md"]).toContain("sem entity-diff comment");
+    expect(creation.files?.["AGENTS.md"]).toContain("projections diff comment");
     expect(creation.files?.["AGENTS.md"]).toContain("docs/agents/github-actions.md");
     expect(
       readNestedFile(creation.files as Record<string, unknown>, [
