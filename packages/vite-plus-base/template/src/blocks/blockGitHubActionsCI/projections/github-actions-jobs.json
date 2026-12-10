@@ -1,0 +1,12 @@
+{
+  "extractor": "github-actions-jobs",
+  "id": "github-actions-jobs",
+  "inputs": {
+    "workflowPath": ".github/workflows/ci.yaml"
+  },
+  "presentation": {
+    "versionAttributes": ["ref", "uses", "container", "image", "action"]
+  },
+  "renderer": "github-actions",
+  "title": "GitHub Actions jobs"
+}
