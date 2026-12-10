@@ -77,7 +77,7 @@
     "vite-plus": "catalog:"
   },
   "peerDependencies": {
-    "tsrs": "7.1.0-beta.tsrs2",
+    "tsrs": "7.1.0-rc.1",
     "vite-plus": ">=1.0.0"
   }
 }
