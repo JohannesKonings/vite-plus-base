@@ -110,6 +110,19 @@ not applicable: Projection github-actions-jobs is not defined at the base or the
     expect(comment.match(/<details>/g)).toHaveLength(1);
   });
 
+  it("treats a missing TypeScript install as not applicable", () => {
+    const comment = render([
+      {
+        id: "typescript-public-api",
+        error:
+          "Extractor typescript-public-api exited with exit status: 1 No `typescript` package is installed there.",
+      },
+    ]);
+
+    expect(comment).toContain("typescript-public-api not applicable");
+    expect(comment).not.toContain("<details>");
+  });
+
   it("leaves a quiet summary when nothing changed", () => {
     const comment = render([
       {

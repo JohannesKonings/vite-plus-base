@@ -12,7 +12,7 @@ const COMMENT_LIMIT = 60000;
 const PROJECTION_IDS = ["typescript-public-api", "workspace-dependencies", "github-actions-jobs"];
 const COUNT_KEYS = ["added", "removed", "modified"];
 const NOT_APPLICABLE =
-  /not defined|isn't adopted|defines no projections|nothing of|not in either|missing input|no such file|did not apply|does not apply/i;
+  /not defined|isn't adopted|defines no projections|nothing of|not in either|missing input|no such file|did not apply|does not apply|no `typescript` package is installed/i;
 
 function errorText(error) {
   if (error instanceof Error) {
@@ -208,7 +208,13 @@ export function describeProjection(report) {
     return { id, kind: "unchanged", reason: "", rows: [] };
   }
 
-  return { id, kind: "changed", reason: "", rows: changeRows(document, changes) };
+  return {
+    id,
+    kind: "changed",
+    reason: "",
+    rows: changeRows(document, changes),
+    notices: noticesOf(document),
+  };
 }
 
 function summaryLine(described) {
@@ -217,7 +223,12 @@ function summaryLine(described) {
 
 function sectionLines(item) {
   if (item.kind === "changed") {
-    return [`### ${item.id}`, ...formatRows(item.rows)];
+    const notes = (item.notices ?? []).map((notice) => clip(notice)).filter(Boolean);
+    return [
+      `### ${item.id}`,
+      ...notes.map((notice) => `note: ${notice}`),
+      ...formatRows(item.rows),
+    ];
   }
   if (item.kind === "not-applicable" || item.kind === "unavailable") {
     const reason = clip(item.reason);
@@ -420,7 +431,10 @@ function compareOne(binary, id, base, head) {
         return { id, document, error: "" };
       }
       if (document.format === "projections.error") {
-        const message = oneLine(document.error?.message || stderr || "projections compare failed");
+        const message = oneLine(
+          [document.error?.message, stderr].filter(Boolean).join(" ") ||
+            "projections compare failed",
+        );
         warn(`projections ${id}: ${message}`);
         return { id, document: null, error: message };
       }
