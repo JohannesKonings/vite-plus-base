@@ -23,6 +23,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 
+import { DEFAULT_RUNNER } from "../packages/vite-plus-base/template/src/blocks/blockGitHubActionsCI/constants.ts";
 import {
   ROOT_CHECK_ALL_SCRIPT,
   ROOT_CHECK_ALL_WITH_PACKAGES_SCRIPT,
@@ -575,7 +576,7 @@ async function scaffoldAndVerify(options: {
   await run("vp", ["test"], { cwd: project, env: options.env });
 
   const workflow = await readFile(path.join(project, ".github/workflows/ci.yaml"), "utf8");
-  if (!workflow.includes("runs-on: ubuntu-26.04")) {
+  if (!workflow.includes(`runs-on: ${DEFAULT_RUNNER}`)) {
     throw new Error("the template bin did not write .github/workflows/ci.yaml.");
   }
 }
