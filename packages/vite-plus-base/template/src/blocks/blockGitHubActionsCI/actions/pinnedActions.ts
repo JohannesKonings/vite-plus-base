@@ -48,7 +48,21 @@ export const PINNED_ACTIONS = {
     version: "v0.30.1",
     released: "2026-11-10",
   },
+  // Release binary installed by projections-comment.mjs (`gh-projections-linux-*`).
+  // The workflow does not use the githubnext/projections action. v0.4.0 was
+  // published 2026-12-09, inside the 2-day minimum, so the pin stays on v0.3.6.
+  "githubnext/projections": {
+    sha: "34d3cdf0a6e87e8144574da4cce77b2736dc1a80",
+    version: "v0.3.6",
+    released: "2026-12-08",
+  },
 } as const satisfies Record<string, ActionPin>;
+
+/** sha256 of the v0.3.6 `gh-projections-linux-*` assets. The comment script requires both the file and the release `.sha256` to match. */
+export const PROJECTIONS_LINUX_SHA256 = {
+  amd64: "a164d0d3bfa1453a541d65f1dd41ebfbeff1be1635d13abd434880e4b5e6c48b",
+  arm64: "2603e604181915c5bc1ac7a0572aa121f00d5db76b7fa6f5b6f1b7ae54b6c3f5",
+} as const;
 
 export type PinnedAction = keyof typeof PINNED_ACTIONS;
 

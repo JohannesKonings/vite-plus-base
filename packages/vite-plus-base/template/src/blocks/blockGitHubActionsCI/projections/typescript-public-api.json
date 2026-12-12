@@ -1,0 +1,6 @@
+{
+  "extractor": "typescript-public-api",
+  "id": "typescript-public-api",
+  "renderer": "api",
+  "title": "TypeScript public API"
+}
