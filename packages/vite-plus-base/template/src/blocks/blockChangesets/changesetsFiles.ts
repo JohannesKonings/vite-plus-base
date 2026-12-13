@@ -13,7 +13,7 @@ export const CHANGESET_SCRIPTS = {
   release: "vp exec changeset publish",
 } as const;
 
-const VERSION_SCRIPT = "vp exec changeset version";
+const VERSION_SCRIPT = "vp exec changeset version && vp fmt";
 
 export function createChangesetsConfig(ignore: readonly string[]): string {
   return `${JSON.stringify(
@@ -120,7 +120,7 @@ vp exec changeset add --empty
 \`.github/workflows/release.yaml\` runs on push to \`main\`:
 
 1. \`changesets/action/select-mode\` chooses version, publish, or none.
-2. Version opens or updates a pull request titled Version Packages. The version command is \`vp exec changeset version\`.
+2. Version opens or updates a pull request titled Version Packages. The version script is \`vp exec changeset version && vp fmt\`.
 3. After that pull request merges, pack runs \`vp run check-all\` and the workspace build, then \`changesets/action/pack\`.
 4. Publish uses npm trusted publishing. The publish job sets \`id-token: write\` and does not set \`NPM_TOKEN\`. It creates GitHub releases.
 
