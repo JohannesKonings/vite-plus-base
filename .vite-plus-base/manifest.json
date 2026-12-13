@@ -2,6 +2,15 @@
   "version": 1,
   "dependencies": [
     {
+      "name": "@jaykingson/vite-plus-base",
+      "range": "0.0.22",
+      "level": "workspace",
+      "package": ".",
+      "plugin": "@jaykingson/vite-plus-base",
+      "block": "scaffold-vite-config",
+      "status": "repo-owned"
+    },
+    {
       "name": "@types/node",
       "range": "^26.6.10",
       "level": "workspace",

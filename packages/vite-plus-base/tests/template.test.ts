@@ -890,7 +890,7 @@ export default defineWorkspaceConfig({
     expect(releaseWorkflow).toContain("changesets/action/publish@");
     expect(releaseWorkflow).toContain("ae32849d5ba541f9ae29e40e22a623bc13562f51 # v2.1.2");
     expect(releaseWorkflow).toContain("pr-title: Version Packages");
-    expect(releaseWorkflow).toContain("vp exec changeset version");
+    expect(releaseWorkflow).toContain('script: "vp exec changeset version && vp fmt"');
     expect(releaseWorkflow).toContain("id-token: write");
     expect(releaseWorkflow).toContain("vp run check-all");
     expect(releaseWorkflow).toContain("runs-on: ubuntu-26.04");
