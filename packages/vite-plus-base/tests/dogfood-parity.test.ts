@@ -231,6 +231,19 @@ describe("dogfood parity", () => {
     expect(violations).toEqual([]);
   }, 30_000);
 
+  it("runs version-packages as the Changesets version script", () => {
+    const release = readFileSync(path.join(repoRoot, ".github/workflows/release.yaml"), "utf8");
+    const pkg = JSON.parse(readFileSync(path.join(repoRoot, "package.json"), "utf8")) as {
+      scripts: Record<string, string>;
+    };
+    const doc = readFileSync(path.join(repoRoot, "docs/agents/changesets.md"), "utf8");
+
+    expect(pkg.scripts["version-packages"]).toBe("vp exec changeset version && vp fmt");
+    expect(release).toContain("script: vp run version-packages");
+    expect(doc).toContain("script: vp run version-packages");
+    expect(doc).toContain("`vp exec changeset version && vp fmt`");
+  });
+
   it("pins every workflow and composite action under .github/ to DEFAULT_RUNNER and PINNED_ACTIONS", () => {
     const yamlFiles = listRepoGitHubYamlFiles(repoRoot);
     expect(yamlFiles).toContain(".github/workflows/ci.yaml");

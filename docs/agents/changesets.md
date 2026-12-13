@@ -23,7 +23,7 @@ vp exec changeset add --empty
 `.github/workflows/release.yaml` runs on push to `main`:
 
 1. `changesets/action/select-mode` chooses version, publish, or none.
-2. Version opens or updates a pull request titled Version Packages. The version script is `vp exec changeset version && vp fmt`.
+2. Version opens or updates a pull request titled Version Packages. The version step runs `script: vp run version-packages`. `changesets/action/version` executes `script` as one command. The root `version-packages` script is `vp exec changeset version && vp fmt`.
 3. After that pull request merges, pack runs `vp run check-all` and the workspace build, then `changesets/action/pack`.
 4. Publish uses npm trusted publishing. The publish job sets `id-token: write` and does not set `NPM_TOKEN`. It creates GitHub releases.
 
@@ -47,8 +47,8 @@ Set `bingo.blockGitHubActionsCI.auth` to `token` and add an `NPM_TOKEN` reposito
 
 ## Root commands
 
-| Script             | Command                     |
-| ------------------ | --------------------------- |
-| `changeset`        | `vp exec changeset`         |
-| `version-packages` | `vp exec changeset version` |
-| `release`          | `vp exec changeset publish` |
+| Script             | Command                               |
+| ------------------ | ------------------------------------- |
+| `changeset`        | `vp exec changeset`                   |
+| `version-packages` | `vp exec changeset version && vp fmt` |
+| `release`          | `vp exec changeset publish`           |
