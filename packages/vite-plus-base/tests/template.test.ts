@@ -890,7 +890,7 @@ export default defineWorkspaceConfig({
     expect(releaseWorkflow).toContain("changesets/action/publish@");
     expect(releaseWorkflow).toContain("ae32849d5ba541f9ae29e40e22a623bc13562f51 # v2.1.2");
     expect(releaseWorkflow).toContain("pr-title: Version Packages");
-    expect(releaseWorkflow).toContain('script: "vp exec changeset version && vp fmt"');
+    expect(releaseWorkflow).toContain("script: vp run version-packages");
     expect(releaseWorkflow).toContain("id-token: write");
     expect(releaseWorkflow).toContain("vp run check-all");
     expect(releaseWorkflow).toContain("runs-on: ubuntu-26.04");
@@ -904,6 +904,7 @@ export default defineWorkspaceConfig({
     expect(config).not.toContain('"@acme/lib"');
     expect(pkg.devDependencies["@changesets/cli"]).toBe("catalog:");
     expect(pkg.scripts.changeset).toBe("vp exec changeset");
+    expect(pkg.scripts["version-packages"]).toBe("vp exec changeset version && vp fmt");
     expect(creation.files?.["pnpm-workspace.yaml"]).toContain('"@changesets/cli": ^3.1.0');
     expect(
       readNestedFile(creation.files as Record<string, unknown>, [
@@ -911,7 +912,14 @@ export default defineWorkspaceConfig({
         "agents",
         "changesets.md",
       ]),
-    ).toContain("vp exec changeset");
+    ).toContain("script: vp run version-packages");
+    expect(
+      readNestedFile(creation.files as Record<string, unknown>, [
+        "docs",
+        "agents",
+        "changesets.md",
+      ]),
+    ).toContain("vp exec changeset version && vp fmt");
   });
 
   it("emits minimum release age policy in setup mode for single-package repos", async () => {
