@@ -15,7 +15,7 @@ catalog:
   "@vitejs/devtools-vite": ^0.9.1
   "@vitejs/devtools-vite-task": ^0.9.1
   "@vitejs/devtools-vitest": ^0.9.1
-  bingo: ^0.16.2
+  bingo: ^0.17.0
   publint: ^0.3.25
   tsrs: 7.1.0-beta.tsrs2
   zod: ^4.6.7
