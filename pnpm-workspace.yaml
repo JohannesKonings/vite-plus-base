@@ -19,7 +19,7 @@ catalog:
   publint: ^0.3.25
   tsrs: 7.1.0-beta.tsrs2
   zod: ^4.6.7
-  vite: npm:@voidzero-dev/vite-plus-core@8.3.8000
+  vite: npm:@voidzero-dev/vite-plus-core@8.4.5000
   vite-plus: 1.7.0
   bingo-stratum: 0.11.1
   dependency-cruiser: ^18.8.0
